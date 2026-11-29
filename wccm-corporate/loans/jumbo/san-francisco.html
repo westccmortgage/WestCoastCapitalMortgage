@@ -140,6 +140,43 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 })();
 </script>
 <!-- End OpenAI Ads pixel -->
+<!-- Meta pixel -->
+<script>
+(function(w,d,s,u){
+  /* Financial-services pilot: only the public home page, no query strings,
+     explicit advertising consent, and no form or loan conversion events. */
+  if(w.fbq||navigator.globalPrivacyControl===true)return;
+  if(w.location.hostname!=='westcoastcapitalmortgage.com'&&w.location.hostname!=='www.westcoastcapitalmortgage.com')return;
+  if(w.location.pathname!=='/'&&w.location.pathname!=='/index.html')return;
+  if(w.location.search||w.location.hash)return;
+  function start(){
+  if(w.fbq||navigator.globalPrivacyControl===true)return;
+  var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};
+  if(!w._fbq)w._fbq=n;
+  n.push=n;n.loaded=true;n.version='2.0';n.queue=[];
+  var js=d.createElement(s);js.async=true;js.src=u;
+  var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(js,f);
+  w.fbq('set','autoConfig',false,'2219426878697742');
+  w.fbq('init','2219426878697742');
+  w.fbq('track','PageView');
+
+  }
+  function preferences(){
+    var box=d.createElement('div');
+    box.setAttribute('role','group');
+    box.setAttribute('aria-label','Advertising privacy preferences');
+    box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;padding:14px;background:#fff;color:#182b40;border:1px solid #aaa;border-radius:8px;z-index:9999;font:14px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0002';
+    var text=d.createElement('p');text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
+    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';
+    var no=d.createElement('button');no.type='button';no.textContent='Decline';
+    yes.addEventListener('click',function(){box.remove();start();});
+    no.addEventListener('click',function(){box.remove();});
+    box.appendChild(yes);box.appendChild(no);d.body.appendChild(box);
+  }
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',preferences,{once:true});else preferences();
+})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+</script>
+<!-- End Meta pixel -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jumbo Loans in San Francisco, CA | West Coast Capital Mortgage</title>
