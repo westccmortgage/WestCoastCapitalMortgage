@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "wccm-corporate"
 def load_with_pixel(pixel_id):
     module = importlib.reload(gtm)
     module.META_PIXEL_HEAD_SNIPPET = module.META_PIXEL_HEAD_SNIPPET.replace(
-        f"w.fbq('init','{module.META_PIXEL_ID}')", f"w.fbq('init','{pixel_id}')"
+        f"'{module.META_PIXEL_ID}'", f"'{pixel_id}'"
     )
     module.META_PIXEL_ID = pixel_id
     return module
@@ -57,29 +57,27 @@ class MetaPixelTest(unittest.TestCase):
             self.assertEqual(before, page.read_text(encoding="utf-8"))
             self.assertNotIn("fbevents.js", before)
 
-    def test_lead_is_sent_once_and_nothing_loads_under_gpc(self):
+    def test_homepage_opt_in_and_gpc(self):
         module = load_with_pixel("1234567890")
         block = module.META_PIXEL_HEAD_SNIPPET.split(module.META_BLOCK_START, 1)[1].split(module.META_BLOCK_END, 1)[0]
         script = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", block, re.S)[0]
         harness = """
 (function() {  // a function scope: Node has its own global `navigator`
-var scan = null, loaded = [];
-var setInterval = function(fn) { scan = fn; };
+var loaded = [], buttons = [];
 var navigator = { globalPrivacyControl: %s };
 var parent = { insertBefore: function(js) { loaded.push(js.src); } };
 var document = {
-  createElement: function() { return {}; },
+  readyState: 'complete',
+  body: {appendChild: function() {}},
+  createElement: function(tag) { var el = {style:{},setAttribute:function(){},appendChild:function(){},remove:function(){},addEventListener:function(event,fn){buttons.push(fn);}}; return el; },
   getElementsByTagName: function() { return [{ parentNode: parent }]; }
 };
-var window = { dataLayer: [] };
+var window = { dataLayer: [], location: {hostname:'westcoastcapitalmortgage.com', pathname:'/', search:'', hash:''} };
 """
         tail = """
 var calls = window.fbq ? Array.prototype.map.call(window.fbq.queue, function(a) { return Array.prototype.slice.call(a); }) : [];
-if (scan) {
-  window.dataLayer.push({event:'wccm_lead_submit', lead_event_id:'lead_1', email:'a@example.com'});
-  window.dataLayer.push({event:'wccm_lead_submit', lead_event_id:'lead_1'});
-  window.dataLayer.push({event:'wccm_phone_click'});
-  scan(); scan();
+if (buttons.length) {
+  buttons[0]();
   calls = Array.prototype.map.call(window.fbq.queue, function(a) { return Array.prototype.slice.call(a); });
 }
 console.log(JSON.stringify({loaded: loaded, calls: calls}));
@@ -94,9 +92,9 @@ console.log(JSON.stringify({loaded: loaded, calls: calls}));
         normal = run("false")
         self.assertEqual(normal["loaded"], ["https://connect.facebook.net/en_US/fbevents.js"])
         self.assertEqual(normal["calls"], [
+            ["set", "autoConfig", False, "1234567890"],
             ["init", "1234567890"],
             ["track", "PageView"],
-            ["track", "Lead", {}, {"eventID": "lead_1"}],
         ])
         private = run("true")
         self.assertEqual(private, {"loaded": [], "calls": []})

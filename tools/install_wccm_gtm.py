@@ -31,7 +31,7 @@ OPENAI_PIXEL_ID = "SJQeDxdLY3Jhg74ed29uyH"
 OPENAI_BLOCK_START = "<!-- OpenAI Ads pixel -->"
 OPENAI_BLOCK_END = "<!-- End OpenAI Ads pixel -->"
 # Meta Events Manager > dataset (pixel) ID. Empty = not installed.
-META_PIXEL_ID = ""
+META_PIXEL_ID = "2219426878697742"
 META_BLOCK_START = "<!-- Meta pixel -->"
 META_BLOCK_END = "<!-- End Meta pixel -->"
 
@@ -185,31 +185,37 @@ window.oaiq("init",{{pixelId:"{OPENAI_PIXEL_ID}"}});
 META_PIXEL_HEAD_SNIPPET = f"""{META_BLOCK_START}
 <script>
 (function(w,d,s,u){{
-  /* Stays off when the browser sends Global Privacy Control. */
+  /* Financial-services pilot: only the public home page, no query strings,
+     explicit advertising consent, and no form or loan conversion events. */
+  if(w.fbq||navigator.globalPrivacyControl===true)return;
+  if(w.location.hostname!=='westcoastcapitalmortgage.com'&&w.location.hostname!=='www.westcoastcapitalmortgage.com')return;
+  if(w.location.pathname!=='/'&&w.location.pathname!=='/index.html')return;
+  if(w.location.search||w.location.hash)return;
+  function start(){{
   if(w.fbq||navigator.globalPrivacyControl===true)return;
   var n=w.fbq=function(){{n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);}};
   if(!w._fbq)w._fbq=n;
   n.push=n;n.loaded=true;n.version='2.0';n.queue=[];
   var js=d.createElement(s);js.async=true;js.src=u;
   var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(js,f);
+  w.fbq('set','autoConfig',false,'{META_PIXEL_ID}');
   w.fbq('init','{META_PIXEL_ID}');
   w.fbq('track','PageView');
 
-  /* Same accepted-lead signal as the Google Ads block. No form data is sent;
-     lead_event_id is the Meta eventID so a resent lead is deduplicated. */
-  var cursor=0,sentIds={{}};
-  setInterval(function(){{
-    var dl=w.dataLayer||[];
-    while(cursor<dl.length){{
-      var item=dl[cursor++];
-      if(!item||item.event!=='wccm_lead_submit'||item.__wccmMetaLeadSent)continue;
-      item.__wccmMetaLeadSent=true;
-      var leadEventId=item.lead_event_id||'';
-      if(leadEventId&&sentIds[leadEventId])continue;
-      if(leadEventId)sentIds[leadEventId]=true;
-      w.fbq('track','Lead',{{}},leadEventId?{{eventID:leadEventId}}:undefined);
-    }}
-  }},200);
+  }}
+  function preferences(){{
+    var box=d.createElement('div');
+    box.setAttribute('role','group');
+    box.setAttribute('aria-label','Advertising privacy preferences');
+    box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;padding:14px;background:#fff;color:#182b40;border:1px solid #aaa;border-radius:8px;z-index:9999;font:14px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0002';
+    var text=d.createElement('p');text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
+    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';
+    var no=d.createElement('button');no.type='button';no.textContent='Decline';
+    yes.addEventListener('click',function(){{box.remove();start();}});
+    no.addEventListener('click',function(){{box.remove();}});
+    box.appendChild(yes);box.appendChild(no);d.body.appendChild(box);
+  }}
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',preferences,{{once:true}});else preferences();
 }})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
 </script>
 {META_BLOCK_END}"""
