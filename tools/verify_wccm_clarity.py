@@ -9,6 +9,15 @@ REQUIRED_PAGES = {
     "dscr-loans.html", "jumbo-loans.html", "florida-condo-financing.html",
     "foreign-national-loans.html", "investment-property-loans.html",
     "non-qm-loans.html",
+    # Added 2026-12-01: public pages that had shipped without the tag.
+    "early-conforming-loan-limit-845000.html", "mortgage-second-opinion.html",
+    "reviews.html", "leave-a-review.html", "partner-with-us.html", "buy.html",
+    "sms-optin.html", "russian-speaking-mortgage-broker-los-angeles.html",
+    "physician-mortgage-california/index.html", "california-mortgage-locations.html",
+    "florida.html", "florida-bank-statement-loans.html", "florida-dscr-loans.html",
+    "florida-jumbo-loans.html", "boca-raton-mortgage-loans.html",
+    "fort-lauderdale-broward-mortgage.html", "miami-dscr-foreign-national-loans.html",
+    "texas.html", "new-york-long-island-mortgage-loans.html", "washington-mortgage-loans.html",
 }
 SCRIPT_RE = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.I | re.S)
 EXPECTED = '''(function(c,l,a,r,i,t,y){

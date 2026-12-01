@@ -182,6 +182,8 @@
     };
     if(isResend)detail.delivery='resend';
     pushEvent('wccm_lead_submit',detail);
+    /* Clarity: tag the session with a confirmed lead (event name only, no form data). */
+    if(typeof window.clarity==='function'){try{window.clarity('event','lead_submitted');}catch(e){}}
   }
   function beaconInflightSubmits(){
     var now=Date.now();
