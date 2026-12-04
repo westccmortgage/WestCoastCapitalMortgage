@@ -475,10 +475,6 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /california.html /california-mortgage-locations 301!
 /programs /loans 301!
 /programs.html /loans 301!
-
-# Catch-all must remain last
-
-# Business-purpose investor programs moved to West Coast Capital Investment (Dec 2026)
 /investor-loans https://westcoastcapitalinvestment.com/loan-programs/ 301!
 /investor-loans.html https://westcoastcapitalinvestment.com/loan-programs/ 301!
 /fix-and-flip-loans https://westcoastcapitalinvestment.com/fix-and-flip-loans/ 301!
@@ -496,11 +492,11 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /hard-money-loans https://westcoastcapitalinvestment.com/hard-money-loans/ 301!
 /hard-money-loans.html https://westcoastcapitalinvestment.com/hard-money-loans/ 301!
 /florida-dscr-loans https://westcoastcapitalinvestment.com/florida/ 301!
-/florida-dscr-loans.html https://westcoastcapitalinvestment.com/florida/ 301!
 /miami-dscr-foreign-national-loans https://westcoastcapitalinvestment.com/foreign-national-dscr-loans/ 301!
 /miami-dscr-foreign-national-loans.html https://westcoastcapitalinvestment.com/foreign-national-dscr-loans/ 301!
 /dscr-loans https://westcoastcapitalinvestment.com/dscr-rental-loans/ 301!
 /dscr-loans.html https://westcoastcapitalinvestment.com/dscr-rental-loans/ 301!
 /loans/dscr/* https://westcoastcapitalinvestment.com/dscr-rental-loans/ 301!
 
+# Catch-all must remain last
 /* /404.html 404
