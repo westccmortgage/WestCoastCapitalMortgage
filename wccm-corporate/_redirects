@@ -52,8 +52,8 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /loans/dscr/brentwood /mortgage/brentwood 301!
 /loans/jumbo/west-los-angeles /mortgage/west-los-angeles 301!
 /loans/dscr/west-los-angeles /mortgage/west-los-angeles 301!
-/investment-property-loans /investor-loans 301!
-/investment-property-loans.html /investor-loans 301!
+/investment-property-loans https://westcoastcapitalinvestment.com/loan-programs/ 301!
+/investment-property-loans.html https://westcoastcapitalinvestment.com/loan-programs/ 301!
 /florida-bank-statement-loans.html /florida-bank-statement-loans 301!
 /loans/jumbo/alameda /loans/jumbo/alameda-county 301!
 /loans/dscr/alameda /loans/dscr/bay-area 301!
@@ -477,4 +477,30 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /programs.html /loans 301!
 
 # Catch-all must remain last
+
+# Business-purpose investor programs moved to West Coast Capital Investment (Dec 2026)
+/investor-loans https://westcoastcapitalinvestment.com/loan-programs/ 301!
+/investor-loans.html https://westcoastcapitalinvestment.com/loan-programs/ 301!
+/fix-and-flip-loans https://westcoastcapitalinvestment.com/fix-and-flip-loans/ 301!
+/fix-and-flip-loans.html https://westcoastcapitalinvestment.com/fix-and-flip-loans/ 301!
+/ground-up-construction-loans https://westcoastcapitalinvestment.com/ground-up-construction-loans/ 301!
+/ground-up-construction-loans.html https://westcoastcapitalinvestment.com/ground-up-construction-loans/ 301!
+/bridge-loans https://westcoastcapitalinvestment.com/stabilized-bridge-loans/ 301!
+/bridge-loans.html https://westcoastcapitalinvestment.com/stabilized-bridge-loans/ 301!
+/rental-portfolio-loans https://westcoastcapitalinvestment.com/rental-portfolio-loans/ 301!
+/rental-portfolio-loans.html https://westcoastcapitalinvestment.com/rental-portfolio-loans/ 301!
+/multifamily-bridge-loans https://westcoastcapitalinvestment.com/multifamily-bridge-loans/ 301!
+/multifamily-bridge-loans.html https://westcoastcapitalinvestment.com/multifamily-bridge-loans/ 301!
+/hard-money-loans-los-angeles https://westcoastcapitalinvestment.com/california/ 301!
+/hard-money-loans-los-angeles.html https://westcoastcapitalinvestment.com/california/ 301!
+/hard-money-loans https://westcoastcapitalinvestment.com/hard-money-loans/ 301!
+/hard-money-loans.html https://westcoastcapitalinvestment.com/hard-money-loans/ 301!
+/florida-dscr-loans https://westcoastcapitalinvestment.com/florida/ 301!
+/florida-dscr-loans.html https://westcoastcapitalinvestment.com/florida/ 301!
+/miami-dscr-foreign-national-loans https://westcoastcapitalinvestment.com/foreign-national-dscr-loans/ 301!
+/miami-dscr-foreign-national-loans.html https://westcoastcapitalinvestment.com/foreign-national-dscr-loans/ 301!
+/dscr-loans https://westcoastcapitalinvestment.com/dscr-rental-loans/ 301!
+/dscr-loans.html https://westcoastcapitalinvestment.com/dscr-rental-loans/ 301!
+/loans/dscr/* https://westcoastcapitalinvestment.com/dscr-rental-loans/ 301!
+
 /* /404.html 404
