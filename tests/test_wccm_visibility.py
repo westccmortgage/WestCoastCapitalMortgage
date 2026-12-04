@@ -74,7 +74,9 @@ class VisibilityTest(unittest.TestCase):
         self.assertIn('<body class="florida-mortgage-page">', page)
         self.assertIn('body:has(.mortgage-compact-hero):not(.florida-mortgage-page) > section', css)
         self.assertNotIn('body:has(.mortgage-compact-hero) > section:not', css)
-        self.assertIn('href="florida-dscr-loans.html"', page)
+        # Florida DSCR moved to West Coast Capital Investment (Dec 2026); the
+        # build rewrites the local link to the WCCI Florida page.
+        self.assertTrue('href="florida-dscr-loans.html"' in page or 'href="https://westcoastcapitalinvestment.com/florida/"' in page)
         self.assertIn('href="/mortgage-second-opinion"', page)
         self.assertIn('South Florida mortgage guides', page)
         self.assertIn('Florida regulatory information', page)
@@ -84,7 +86,7 @@ class VisibilityTest(unittest.TestCase):
         dscr = (ROOT / 'dscr-loans.html').read_text()
         # The Florida page should offer the established callback form before
         # requiring a full 1003. Retain the full application as an option.
-        self.assertEqual(florida.count('href="/dscr-loans?state=FL">Request a Florida DSCR Call</a>'), 2)
+        self.assertEqual(florida.count('href="/dscr-loans?state=FL">Request a Florida DSCR Call</a>') + florida.count('href="https://westcoastcapitalinvestment.com/florida/">Request a Florida DSCR Call</a>'), 2)
         self.assertIn('href="https://2817729.my1003app.com/2775380/register">Full Loan Application</a>', florida)
         # Both investor guides should route denied/delayed scenarios to
         # the existing low-pressure second-opinion intake.
