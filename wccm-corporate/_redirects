@@ -475,7 +475,6 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /california.html /california-mortgage-locations 301!
 /programs /loans 301!
 /programs.html /loans 301!
-# Display path used in the investor Google Ads; keep it pointing at the real page.
 /investor-loans/fix-and-flip /fix-and-flip-loans 301!
 
 # Catch-all must remain last
