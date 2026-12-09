@@ -91,7 +91,17 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
       }
     }
   };
-  window.__wccmAdsLeadScanner=setInterval(scan,200);
+  var dl=window.dataLayer=window.dataLayer||[];
+  if(typeof dl.push==='function'&&!dl.__wccmAdsPushWrapped){
+    var origPush=dl.push;
+    dl.push=function(){
+      var res=origPush.apply(dl,arguments);
+      try{scan();}catch(e){}
+      return res;
+    };
+    dl.__wccmAdsPushWrapped=true;
+  }
+  window.__wccmAdsLeadScanner=setInterval(scan,5000);
   /* A tap on the application link leaves the page: read the queue right after
      the click instead of waiting for the next tick. */
   if(typeof document!=='undefined'&&document.addEventListener){
@@ -123,7 +133,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
   window.__wccmOpenAiLeadHook=true;
   window.__wccmOpenAiLeadCursor=0;
   window.__wccmOpenAiLeadSentIds=window.__wccmOpenAiLeadSentIds||{};
-  setInterval(function(){
+  var scan=function(){
     var dl=window.dataLayer||[];
     while(window.__wccmOpenAiLeadCursor<dl.length){
       var item=dl[window.__wccmOpenAiLeadCursor++];
@@ -135,7 +145,18 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
       window.oaiq("measure","lead_created",{type:"customer_action"},
         leadEventId?{event_id:leadEventId}:undefined);
     }
-  },200);
+  };
+  var dl=window.dataLayer=window.dataLayer||[];
+  if(typeof dl.push==='function'&&!dl.__wccmOpenAiPushWrapped){
+    var origPush=dl.push;
+    dl.push=function(){
+      var res=origPush.apply(dl,arguments);
+      try{scan();}catch(e){}
+      return res;
+    };
+    dl.__wccmOpenAiPushWrapped=true;
+  }
+  setInterval(scan,5000);
 })();
 </script>
 <!-- End OpenAI Ads pixel -->
@@ -161,16 +182,20 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 
   }
   function preferences(){
+    var isMob=(typeof w.innerWidth==='number'&&w.innerWidth<=760);
     var box=d.createElement('div');
     box.setAttribute('role','group');
     box.setAttribute('aria-label','Advertising privacy preferences');
-    box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;padding:14px;background:#fff;color:#182b40;border:1px solid #aaa;border-radius:8px;z-index:9999;font:14px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0002';
-    var text=d.createElement('p');text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
-    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';
-    var no=d.createElement('button');no.type='button';no.textContent='Decline';
+    box.style.cssText=isMob
+      ?'position:fixed;bottom:78px;left:12px;right:12px;max-width:none;padding:14px 16px;background:#fff;color:#0b2345;border:1px solid #d5dce4;border-radius:10px;z-index:9999;font:13.5px/1.5 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(11,35,69,.18)'
+      :'position:fixed;bottom:16px;right:16px;left:auto;max-width:360px;padding:16px 18px;background:#fff;color:#0b2345;border:1px solid #d5dce4;border-radius:10px;z-index:9999;font:13.5px/1.5 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(11,35,69,.16)';
+    var text=d.createElement('p');text.style.cssText='margin:0 0 12px;color:#0b2345';text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
+    var actions=d.createElement('div');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end';
+    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';yes.style.cssText='min-height:38px;padding:8px 16px;border-radius:6px;border:1px solid #0073e6;background:#0073e6;color:#fff;font:inherit;font-weight:600;font-size:13px;cursor:pointer';
+    var no=d.createElement('button');no.type='button';no.textContent='Decline';no.style.cssText='min-height:38px;padding:8px 16px;border-radius:6px;border:1px solid #cfd6de;background:#fff;color:#0b2345;font:inherit;font-weight:600;font-size:13px;cursor:pointer';
     yes.addEventListener('click',function(){box.remove();start();});
     no.addEventListener('click',function(){box.remove();});
-    box.appendChild(yes);box.appendChild(no);d.body.appendChild(box);
+    actions.appendChild(yes);actions.appendChild(no);box.appendChild(actions);d.body.appendChild(box);
   }
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',preferences,{once:true});else preferences();
 })(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
@@ -181,7 +206,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 <meta name="description" content="Fort Lauderdale and Broward mortgage review: jumbo, bank statement, DSCR, condo and second opinions. Check the 2026 loan limit and your next steps.">
 <link rel="canonical" href="https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage">
 <meta name="robots" content="index,follow"><meta name="geo.region" content="US-FL"><meta name="geo.placename" content="Fort Lauderdale, Broward County">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="styles.css?v=20261124-mobile-fixes">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="styles.css?v=20261208-mobile-perf">
 <meta property="og:type" content="website"><meta property="og:site_name" content="West Coast Capital Mortgage"><meta property="og:title" content="Fort Lauderdale &amp; Broward Mortgage Review"><meta property="og:url" content="https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage"><meta property="og:image" content="https://westcoastcapitalmortgage.com/assets/og-image.jpg">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage#webpage", "name": "Fort Lauderdale and Broward County Mortgage Review", "url": "https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage", "dateModified": "2026-10-02", "publisher": {"@id": "https://westcoastcapitalmortgage.com/#organization"}, "mainEntity": {"@id": "https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage#service"}}, {"@type": "Service", "@id": "https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage#service", "name": "Fort Lauderdale and Broward County Mortgage Review", "serviceType": "Mortgage scenario review", "provider": {"@id": "https://westcoastcapitalmortgage.com/#organization", "@type": "FinancialService", "name": "West Coast Capital Mortgage"}, "areaServed": {"@type": "AdministrativeArea", "name": "Broward County, Florida"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://westcoastcapitalmortgage.com/"}, {"@type": "ListItem", "position": 2, "name": "Florida", "item": "https://westcoastcapitalmortgage.com/florida"}, {"@type": "ListItem", "position": 3, "name": "Fort Lauderdale / Broward", "item": "https://westcoastcapitalmortgage.com/fort-lauderdale-broward-mortgage"}]}]}</script>
 <!-- Microsoft Clarity -->
@@ -219,4 +244,4 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section id="review"><div class="wrap"><div class="cta-band"><h2>Discuss your Fort Lauderdale or Broward mortgage scenario</h2><p>Have your property location, loan amount, occupancy, income type and timing ready. Use the existing contact page to request a review, or call our office. Share sensitive financial documents only through the application process arranged with your mortgage professional.</p><div class="btn-row"><a class="btn btn-lg btn-blue" href="/contact">Request Mortgage Review</a><a class="btn btn-lg btn-outline-light" href="tel:+13106541577">Call (310) 654-1577</a></div><p>Prefer to organize your questions first? <a href="https://wwccm.ai">WWCCM.ai AI Mortgage Review</a> provides preliminary educational guidance. It is not a loan approval, rate quote or commitment to lend.</p></div></div></section>
 </main>
 <footer class="site-footer"><div class="wrap"><div class="footer-grid"><div class="footer-brand"><a class="logo" href="index.html"><span class="l1">WEST COAST CAPITAL</span><span class="l2">MORTGAGE</span></a><p>Modern mortgage guidance for buying, refinancing, and building equity.</p></div><div><h4>Contact</h4><ul><li><a href="tel:+13106541577">(310) 654-1577</a></li><li>150 E Olive Ave, Unit 112</li><li>Burbank, CA 91502</li></ul></div></div><div class="footer-legal"><p>West Coast Capital Mortgage · Company NMLS #2817729 · CA DRE Corporation License #02440065 · Licensed to conduct mortgage activity in Florida · Equal Housing Opportunity.</p><p>Anatoliy Kanevsky · NMLS #2775380 · California Real Estate Broker DRE #01385024.</p><p>Information is for educational purposes only and is not a loan approval, rate quote, rate lock, or commitment to lend. All financing is subject to borrower qualification, property eligibility, lender guidelines and underwriting approval.</p></div></div><p class="wccm-license-line"><a href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/2817729" target="_blank" rel="noopener noreferrer">NMLS Consumer Access</a></p>
-</footer><script src="script.js?v=20261124-mobile-fixes" defer></script></body></html>
+</footer><script defer src="script.js?v=20261208-mobile-perf" defer></script></body></html>

@@ -21,8 +21,10 @@ PUBLISH_DIR = Path(__file__).resolve().parent.parent / "wccm-corporate"
 
 LEGAL_NAV_RE = re.compile(r'(<nav aria-label="Legal">)(.*?)(</nav>)', re.IGNORECASE | re.DOTALL)
 LICENSING_LINK_RE = re.compile(r'<a href="(/?)about\.html"[^>]*>Licensing and Disclosures</a>', re.IGNORECASE)
-SCRIPT_ANCHOR = '<script src="i18n.js">'
-SCRIPT_ANCHOR_ROOTED = '<script src="/i18n.js">'
+I18N_SCRIPT_ANCHOR_RE = re.compile(
+    r'<script\b[^>]*\bsrc=["\'][^"\']*i18n\.js(?:\?[^"\']*)?["\']',
+    re.IGNORECASE,
+)
 
 ATTRIBUTION_FIELDS = (
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
@@ -130,7 +132,7 @@ QUICK_FORM_PAGES = (
 )
 
 # Keep in step with ASSET_VERSION / BANK_STATEMENT_ASSET_VERSION in tools/install_wccm_gtm.py.
-ASSET_VERSION = "20261124-mobile-fixes"
+ASSET_VERSION = "20261208-mobile-perf"
 BANK_STATEMENT_ASSET_VERSION = "20261002-bank-disclosure"
 
 
@@ -230,11 +232,11 @@ def install_schema_twin(path: Path, form_name: str) -> bool:
     if f'name="{form_name}"' in text:
         return upgrade_schema_twin(path, form_name)
     twin = build_schema_twin(form_name)
-    for anchor in (SCRIPT_ANCHOR, SCRIPT_ANCHOR_ROOTED):
-        pos = text.find(anchor)
-        if pos >= 0:
-            path.write_text(text[:pos] + twin + "\n" + text[pos:], encoding="utf-8")
-            return True
+    anchor = I18N_SCRIPT_ANCHOR_RE.search(text)
+    if anchor:
+        pos = anchor.start()
+        path.write_text(text[:pos] + twin + "\n" + text[pos:], encoding="utf-8")
+        return True
     pos = text.lower().rfind("</body>")
     if pos < 0:
         return False
@@ -276,11 +278,11 @@ def install_partial_lead_twin(path: Path) -> bool:
     if 'name="partial-lead"' in text:
         return upgrade_partial_lead_twin(path)
     twin = build_partial_lead_twin()
-    for anchor in (SCRIPT_ANCHOR, SCRIPT_ANCHOR_ROOTED):
-        pos = text.find(anchor)
-        if pos >= 0:
-            path.write_text(text[:pos] + twin + "\n" + text[pos:], encoding="utf-8")
-            return True
+    anchor = I18N_SCRIPT_ANCHOR_RE.search(text)
+    if anchor:
+        pos = anchor.start()
+        path.write_text(text[:pos] + twin + "\n" + text[pos:], encoding="utf-8")
+        return True
     pos = text.lower().rfind("</body>")
     if pos < 0:
         return False

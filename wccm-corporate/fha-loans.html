@@ -92,7 +92,17 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
       }
     }
   };
-  window.__wccmAdsLeadScanner=setInterval(scan,200);
+  var dl=window.dataLayer=window.dataLayer||[];
+  if(typeof dl.push==='function'&&!dl.__wccmAdsPushWrapped){
+    var origPush=dl.push;
+    dl.push=function(){
+      var res=origPush.apply(dl,arguments);
+      try{scan();}catch(e){}
+      return res;
+    };
+    dl.__wccmAdsPushWrapped=true;
+  }
+  window.__wccmAdsLeadScanner=setInterval(scan,5000);
   /* A tap on the application link leaves the page: read the queue right after
      the click instead of waiting for the next tick. */
   if(typeof document!=='undefined'&&document.addEventListener){
@@ -124,7 +134,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
   window.__wccmOpenAiLeadHook=true;
   window.__wccmOpenAiLeadCursor=0;
   window.__wccmOpenAiLeadSentIds=window.__wccmOpenAiLeadSentIds||{};
-  setInterval(function(){
+  var scan=function(){
     var dl=window.dataLayer||[];
     while(window.__wccmOpenAiLeadCursor<dl.length){
       var item=dl[window.__wccmOpenAiLeadCursor++];
@@ -136,7 +146,18 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
       window.oaiq("measure","lead_created",{type:"customer_action"},
         leadEventId?{event_id:leadEventId}:undefined);
     }
-  },200);
+  };
+  var dl=window.dataLayer=window.dataLayer||[];
+  if(typeof dl.push==='function'&&!dl.__wccmOpenAiPushWrapped){
+    var origPush=dl.push;
+    dl.push=function(){
+      var res=origPush.apply(dl,arguments);
+      try{scan();}catch(e){}
+      return res;
+    };
+    dl.__wccmOpenAiPushWrapped=true;
+  }
+  setInterval(scan,5000);
 })();
 </script>
 <!-- End OpenAI Ads pixel -->
@@ -162,16 +183,20 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 
   }
   function preferences(){
+    var isMob=(typeof w.innerWidth==='number'&&w.innerWidth<=760);
     var box=d.createElement('div');
     box.setAttribute('role','group');
     box.setAttribute('aria-label','Advertising privacy preferences');
-    box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;padding:14px;background:#fff;color:#182b40;border:1px solid #aaa;border-radius:8px;z-index:9999;font:14px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0002';
-    var text=d.createElement('p');text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
-    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';
-    var no=d.createElement('button');no.type='button';no.textContent='Decline';
+    box.style.cssText=isMob
+      ?'position:fixed;bottom:78px;left:12px;right:12px;max-width:none;padding:14px 16px;background:#fff;color:#0b2345;border:1px solid #d5dce4;border-radius:10px;z-index:9999;font:13.5px/1.5 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(11,35,69,.18)'
+      :'position:fixed;bottom:16px;right:16px;left:auto;max-width:360px;padding:16px 18px;background:#fff;color:#0b2345;border:1px solid #d5dce4;border-radius:10px;z-index:9999;font:13.5px/1.5 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(11,35,69,.16)';
+    var text=d.createElement('p');text.style.cssText='margin:0 0 12px;color:#0b2345';text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
+    var actions=d.createElement('div');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end';
+    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';yes.style.cssText='min-height:38px;padding:8px 16px;border-radius:6px;border:1px solid #0073e6;background:#0073e6;color:#fff;font:inherit;font-weight:600;font-size:13px;cursor:pointer';
+    var no=d.createElement('button');no.type='button';no.textContent='Decline';no.style.cssText='min-height:38px;padding:8px 16px;border-radius:6px;border:1px solid #cfd6de;background:#fff;color:#0b2345;font:inherit;font-weight:600;font-size:13px;cursor:pointer';
     yes.addEventListener('click',function(){box.remove();start();});
     no.addEventListener('click',function(){box.remove();});
-    box.appendChild(yes);box.appendChild(no);d.body.appendChild(box);
+    actions.appendChild(yes);actions.appendChild(no);box.appendChild(actions);d.body.appendChild(box);
   }
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',preferences,{once:true});else preferences();
 })(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
@@ -185,7 +210,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261124-mobile-fixes">
+<link rel="stylesheet" href="styles.css?v=20261208-mobile-perf">
 
 <link rel="canonical" href="https://westcoastcapitalmortgage.com/fha-loans">
 <meta name="robots" content="index, follow">
@@ -308,7 +333,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <footer class="site-footer">
   <div class="wrap">
-    <div class="footer-grid"><div class="footer-brand"><div class="l1">WEST COAST CAPITAL</div><div class="l2">MORTGAGE</div><p style="color:#aab2bd;font-size:.9rem">Modern mortgage guidance for buying, refinancing, and building equity.</p><p class="footer-contact"><b>Office / Loan Officer Questions:</b> <a href="tel:3106541577">310-654-1577</a><br><b>Anatoliy Direct:</b> <a href="tel:3106865053">310-686-5053</a><br><b>Email:</b> <a href="mailto:westccmortgage@gmail.com">westccmortgage@gmail.com</a></p></div><div><h4>Buy A Home</h4><a href="homebuying-guide.html">Homebuying Guide</a><a href="apply.html">Mortgage Pre-Approval</a><a href="first-time-homebuyer.html">First-Time Homebuyers</a><a href="buy.html">Down Payment Assistance</a><a href="loans.html">Home Purchase Loans</a></div><div><h4>Refinance</h4><a href="refinancing-guide.html">Refinancing Guide</a><a href="rates.html">Refinance Mortgage Rates</a><a href="refinance.html">Cash-Out Refinance</a><a href="refinance.html">Rate-and-Term Refinance</a></div><div><h4>Loans</h4><a href="conventional-loans.html">Conventional Loans</a><a href="fha-loans.html">FHA Loans</a><a href="va-loans.html">VA Loans</a><a href="jumbo-loans.html">Jumbo Loans</a><a href="non-qm-loans.html">Non-QM Loans</a><a href="bank-statement-loans.html">Bank Statement Loans</a><a href="dscr-loans.html">DSCR Loans</a><a href="investor-loans.html">Investment Property Loans</a></div><div><h4>Resources</h4><a href="calculators.html">Mortgage Calculators</a><a href="mortgage-articles.html">Mortgage Articles</a><a href="glossary.html">Mortgage Glossary</a><a href="faq.html">Mortgage FAQ</a><a href="resources.html">Mortgage Videos</a><a href="rates.html">Rate Watch</a></div><div><h4>About Us</h4><a href="about.html">About West Coast Capital Mortgage</a><a href="contact.html">Contact Us</a><a href="/loan-officer">Find a Loan Officer</a><a href="about.html">Licensing & Disclosures</a></div></div>
+    <div class="footer-grid"><div class="footer-brand"><div class="l1">WEST COAST CAPITAL</div><div class="l2">MORTGAGE</div><p style="color:#aab2bd;font-size:.9rem">Modern mortgage guidance for buying, refinancing, and building equity.</p><p class="footer-contact"><b>Office / Loan Officer Questions:</b> <a href="tel:3106541577">310-654-1577</a><br><b>Anatoliy Direct:</b> <a href="tel:3106865053">310-686-5053</a><br><b>Email:</b> <a href="mailto:westccmortgage@gmail.com">westccmortgage@gmail.com</a></p></div><div><h4>Buy A Home</h4><a href="homebuying-guide.html">Homebuying Guide</a><a href="apply.html">Mortgage Pre-Approval</a><a href="first-time-homebuyer.html">First-Time Homebuyers</a><a href="buy.html">Down Payment Assistance</a><a href="loans.html">Home Purchase Loans</a></div><div><h4>Refinance</h4><a href="refinancing-guide.html">Refinancing Guide</a><a href="rates.html">Refinance Mortgage Rates</a><a href="refinance.html">Cash-Out Refinance</a><a href="refinance.html">Rate-and-Term Refinance</a></div><div><h4>Loans</h4><a href="conventional-loans.html">Conventional Loans</a><a href="fha-loans.html">FHA Loans</a><a href="va-loans.html">VA Loans</a><a href="jumbo-loans.html">Jumbo Loans</a><a href="non-qm-loans.html">Non-QM Loans</a><a href="bank-statement-loans.html">Bank Statement Loans</a><a href="dscr-loans.html">DSCR Loans</a><a href="investor-loans.html">Investment Property Loans</a></div><div><h4>Resources</h4><a href="calculators.html">Mortgage Calculators</a><a href="mortgage-articles.html">Mortgage Articles</a><a href="glossary.html">Mortgage Glossary</a><a href="faq.html">Mortgage FAQ</a><a href="resources.html">Mortgage Videos</a><a href="rates.html">Rate Watch</a></div><div><h4>About Us</h4><a href="about.html">About West Coast Capital Mortgage</a><a href="contact.html">Contact Us</a><a href="/loan-officer">Find a Loan Officer</a><a href="about.html">Licensing & Disclosures</a><a href="/leave-a-review">Leave a Google Review</a></div></div>
     <div class="footer-bottom">
       <div class="row">
         <nav aria-label="Legal">
@@ -326,7 +351,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
   </div>
 </footer>
-<script src="i18n.js?v=20261124-mobile-fixes"></script>
-<script src="script.js?v=20261124-mobile-fixes"></script>
+<script defer src="i18n.js?v=20261208-mobile-perf"></script>
+<script defer src="script.js?v=20261208-mobile-perf"></script>
 </body>
 </html>

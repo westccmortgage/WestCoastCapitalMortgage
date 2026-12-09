@@ -22,7 +22,7 @@ GOOGLE_ADS_LEAD_DESTINATION = "AW-18417657219/LiA7CPWd4eocEIPLnM5E"
 # GA4 shares the same gtag.js loader as Ads (one library, two config calls).
 GA4_ID = "G-GB57YWMKBH"
 # Keep in step with the script.js stamp in tools/install_wccm_ads_readiness.py.
-ASSET_VERSION = "20261124-mobile-fixes"
+ASSET_VERSION = "20261208-mobile-perf"
 BANK_STATEMENT_ASSET_VERSION = "20261002-bank-disclosure"
 ADS_BLOCK_START = "<!-- Google tag (gtag.js) - Google Ads -->"
 ADS_BLOCK_END = "<!-- End Google tag - Google Ads -->"
@@ -132,7 +132,17 @@ window.gtag=window.gtag||function(){{window.dataLayer.push(arguments);}};
       }}
     }}
   }};
-  window.__wccmAdsLeadScanner=setInterval(scan,200);
+  var dl=window.dataLayer=window.dataLayer||[];
+  if(typeof dl.push==='function'&&!dl.__wccmAdsPushWrapped){{
+    var origPush=dl.push;
+    dl.push=function(){{
+      var res=origPush.apply(dl,arguments);
+      try{{scan();}}catch(e){{}}
+      return res;
+    }};
+    dl.__wccmAdsPushWrapped=true;
+  }}
+  window.__wccmAdsLeadScanner=setInterval(scan,5000);
   /* A tap on the application link leaves the page: read the queue right after
      the click instead of waiting for the next tick. */
   if(typeof document!=='undefined'&&document.addEventListener){{
@@ -165,7 +175,7 @@ window.oaiq("init",{{pixelId:"{OPENAI_PIXEL_ID}"}});
   window.__wccmOpenAiLeadHook=true;
   window.__wccmOpenAiLeadCursor=0;
   window.__wccmOpenAiLeadSentIds=window.__wccmOpenAiLeadSentIds||{{}};
-  setInterval(function(){{
+  var scan=function(){{
     var dl=window.dataLayer||[];
     while(window.__wccmOpenAiLeadCursor<dl.length){{
       var item=dl[window.__wccmOpenAiLeadCursor++];
@@ -177,7 +187,18 @@ window.oaiq("init",{{pixelId:"{OPENAI_PIXEL_ID}"}});
       window.oaiq("measure","lead_created",{{type:"customer_action"}},
         leadEventId?{{event_id:leadEventId}}:undefined);
     }}
-  }},200);
+  }};
+  var dl=window.dataLayer=window.dataLayer||[];
+  if(typeof dl.push==='function'&&!dl.__wccmOpenAiPushWrapped){{
+    var origPush=dl.push;
+    dl.push=function(){{
+      var res=origPush.apply(dl,arguments);
+      try{{scan();}}catch(e){{}}
+      return res;
+    }};
+    dl.__wccmOpenAiPushWrapped=true;
+  }}
+  setInterval(scan,5000);
 }})();
 </script>
 {OPENAI_BLOCK_END}"""
@@ -204,16 +225,20 @@ META_PIXEL_HEAD_SNIPPET = f"""{META_BLOCK_START}
 
   }}
   function preferences(){{
+    var isMob=(typeof w.innerWidth==='number'&&w.innerWidth<=760);
     var box=d.createElement('div');
     box.setAttribute('role','group');
     box.setAttribute('aria-label','Advertising privacy preferences');
-    box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;padding:14px;background:#fff;color:#182b40;border:1px solid #aaa;border-radius:8px;z-index:9999;font:14px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0002';
-    var text=d.createElement('p');text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
-    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';
-    var no=d.createElement('button');no.type='button';no.textContent='Decline';
+    box.style.cssText=isMob
+      ?'position:fixed;bottom:78px;left:12px;right:12px;max-width:none;padding:14px 16px;background:#fff;color:#0b2345;border:1px solid #d5dce4;border-radius:10px;z-index:9999;font:13.5px/1.5 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(11,35,69,.18)'
+      :'position:fixed;bottom:16px;right:16px;left:auto;max-width:360px;padding:16px 18px;background:#fff;color:#0b2345;border:1px solid #d5dce4;border-radius:10px;z-index:9999;font:13.5px/1.5 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(11,35,69,.16)';
+    var text=d.createElement('p');text.style.cssText='margin:0 0 12px;color:#0b2345';text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
+    var actions=d.createElement('div');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end';
+    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';yes.style.cssText='min-height:38px;padding:8px 16px;border-radius:6px;border:1px solid #0073e6;background:#0073e6;color:#fff;font:inherit;font-weight:600;font-size:13px;cursor:pointer';
+    var no=d.createElement('button');no.type='button';no.textContent='Decline';no.style.cssText='min-height:38px;padding:8px 16px;border-radius:6px;border:1px solid #cfd6de;background:#fff;color:#0b2345;font:inherit;font-weight:600;font-size:13px;cursor:pointer';
     yes.addEventListener('click',function(){{box.remove();start();}});
     no.addEventListener('click',function(){{box.remove();}});
-    box.appendChild(yes);box.appendChild(no);d.body.appendChild(box);
+    actions.appendChild(yes);actions.appendChild(no);box.appendChild(actions);d.body.appendChild(box);
   }}
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',preferences,{{once:true}});else preferences();
 }})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
@@ -226,7 +251,7 @@ GTM_ID_RE = re.compile(r"GTM-[A-Z0-9]+", re.IGNORECASE)
 ADS_ID_RE = re.compile(r"AW-[0-9]+", re.IGNORECASE)
 INLINE_SCRIPT_RE = re.compile(r"<script\b[^>]*>(.*?)</script\s*>", re.I | re.S)
 SCRIPT_ASSET_RE = re.compile(
-    r"(<script\b[^>]*\bsrc=[\"'][^\"']*script\.js)(?:\?[^\"']*)?([\"'])",
+    r"<script\b([^>]*?)\bsrc=([\"'])([^\"']*script\.js)(?:\?[^\"']*)?\2",
     re.IGNORECASE,
 )
 STYLE_ASSET_RE = re.compile(
@@ -236,9 +261,17 @@ STYLE_ASSET_RE = re.compile(
 # Cloudflare lets browsers keep i18n.js for hours; a versioned URL makes new
 # translations reach returning visitors right after a deploy.
 I18N_ASSET_RE = re.compile(
-    r"(<script\b[^>]*\bsrc=[\"'][^\"']*i18n\.js)(?:\?[^\"']*)?([\"'])",
+    r"<script\b([^>]*?)\bsrc=([\"'])([^\"']*i18n(?:-investor)?\.js)(?:\?[^\"']*)?\2",
     re.IGNORECASE,
 )
+
+
+def _stamp_deferred_script(match: re.Match[str], version: str) -> str:
+    attrs = match.group(1).strip()
+    quote, src = match.group(2), match.group(3)
+    if "defer" not in attrs.lower():
+        attrs = f"defer {attrs}".strip()
+    return f"<script {attrs} src={quote}{src}?v={version}{quote}"
 
 CRITICAL_PAGES = (
     "index.html",
@@ -375,13 +408,13 @@ def inject(path: Path) -> tuple[bool, str | None]:
     # script.js again; keep its Bank Statement override in step here.
     asset_version = BANK_STATEMENT_ASSET_VERSION if path.name == "bank-statement-loans.html" else ASSET_VERSION
     text, script_versioned = SCRIPT_ASSET_RE.subn(
-        lambda match: f"{match.group(1)}?v={asset_version}{match.group(2)}", text
+        lambda match: _stamp_deferred_script(match, asset_version), text
     )
     text, style_versioned = STYLE_ASSET_RE.subn(
         lambda match: f"{match.group(1)}?v={asset_version}{match.group(2)}", text
     )
     text, i18n_versioned = I18N_ASSET_RE.subn(
-        lambda match: f"{match.group(1)}?v={ASSET_VERSION}{match.group(2)}", text
+        lambda match: _stamp_deferred_script(match, ASSET_VERSION), text
     )
     changed = changed or bool(script_versioned) or bool(style_versioned) or bool(i18n_versioned)
 

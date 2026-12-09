@@ -12,6 +12,7 @@
   --max:1180px;
 }
 *,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:clip}
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;
@@ -285,6 +286,8 @@ body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .foote
 .form-grid>*{min-width:0}
 .form input,.form select,.form textarea{max-width:100%}
 @media(max-width:400px){.form{padding:24px 18px}}
+.split>*,.grid>*,.calc-panel>*,.calc-fields>*,.inv-two>*,.inv-split>*,.rate-snap>*,.founder-grid>*,.google-reviews-grid>*,.wcci-split>*{min-width:0}
+.field input,.field select,.field textarea{max-width:100%;min-width:0}
 .footer-grid>*{min-width:0}
 @media(max-width:360px){.footer-grid{grid-template-columns:1fr}}
 .hp{position:absolute;left:-9999px}
@@ -902,8 +905,11 @@ h3:has(+ .city-links){font-size:.8rem;font-weight:700;letter-spacing:.14em;text-
    the site you are already on, make the language buttons tappable. */
 @media(max-width:560px){
   .topbar-left a.active-service,.topbar-left a[href*="reviews"]{display:none}
-  .topbar-left a{margin-right:14px}
-  .lang-switch button{min-height:32px;min-width:34px}
+  .topbar-left a{margin-right:14px;padding:8px 0}
+  .lang-switch button{min-height:36px;min-width:34px;padding:6px 8px}
+  .calc-panel{padding:24px 18px;gap:24px}
+  .calc-out{padding:20px 18px}
+  .footer-bottom nav[aria-label="Legal"] a{display:inline-block;padding:6px 0}
 }
 /* Compact-hero pages hid the whole footer (phones and desktop), including NMLS /
    DRE / Equal Housing. Keep the licensing column and the licensing block visible. */

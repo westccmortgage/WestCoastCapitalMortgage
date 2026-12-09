@@ -1,191 +1,56 @@
-<!DOCTYPE html>
+// Isolated, tracker-free Cloudflare Worker for West Coast Capital Mortgage Rate Tool
+// Hosted at https://tools.westcoastcapitalmortgage.com
+
+const HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-K2X3X454');</script>
-<!-- End Google Tag Manager -->
-<!-- Google tag (gtag.js) - Google Ads -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18417657219"></script>
-<script>
-window.dataLayer=window.dataLayer||[];
-window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
-
-/* Direct WCCM lead conversion. Keep this conversion out of GTM unless this
-   direct implementation is removed, so the same lead cannot be counted twice. */
-(function(){
-  if(window.__wccmAdsLeadConversionHook)return;
-  window.__wccmAdsLeadConversionHook=true;
-  window.__wccmAdsLeadCursor=0;
-  window.__wccmAdsLeadSentIds=window.__wccmAdsLeadSentIds||{};
-  var safePagePath=function(){
-    var path=window.location.pathname||'/';
-    return (path.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(path))?path:'/';
-  };
-  var scan=function(){
-    var dl=window.dataLayer||[];
-    while(window.__wccmAdsLeadCursor<dl.length){
-      var item=dl[window.__wccmAdsLeadCursor++];
-      /* Taps on our phone numbers and on the loan application link, for GA4 only:
-         they are not Google Ads conversions. The number sent is ours, digits only. */
-      if(item&&item.event==='wccm_phone_click'&&!item.__wccmGa4Sent){
-        item.__wccmGa4Sent=true;
-        window.gtag('event','click_call',{
-          'send_to':'G-GB57YWMKBH',
-          'phone_number':String(item.phone_number||'').replace(new RegExp('[^0-9]','g'),'').slice(0,15),
-          'page_path':safePagePath()
-        });
-        continue;
-      }
-      if(item&&item.event==='wccm_application_start'&&!item.__wccmGa4Sent){
-        item.__wccmGa4Sent=true;
-        window.gtag('event','application_start',{
-          'send_to':'G-GB57YWMKBH',
-          'page_path':safePagePath()
-        });
-        continue;
-      }
-      if(item&&item.event==='wccm_lead_submit'&&!item.__wccmAdsLeadSent){
-        item.__wccmAdsLeadSent=true;
-        var leadEventId=item.lead_event_id||'';
-        if(leadEventId&&window.__wccmAdsLeadSentIds[leadEventId])continue;
-        if(leadEventId)window.__wccmAdsLeadSentIds[leadEventId]=true;
-        window.gtag('event','conversion',{
-          'send_to':'AW-18417657219/LiA7CPWd4eocEIPLnM5E',
-          'value':1.0,
-          'currency':'USD',
-          'transaction_id':leadEventId
-        });
-        /* Only emit known mortgage categories and technical form/page identifiers.
-           Never send borrower text, contact fields, or URL query parameters to GA4. */
-        var knownPrograms=[
-          'General mortgage inquiry','Jumbo','DSCR / Investor',
-          'Self-employed','Bank Statement / Self-Employed','HELOC / Home Equity',
-          'Condo','Foreign National','Mortgage Second Opinion',
-          'Investor Loans','Fix & Flip','Ground-Up Construction','Bridge',
-          'Rental Portfolio','Multifamily Bridge'
-        ];
-        var rawProgram=typeof item.program_interest==='string'?item.program_interest:'';
-        /* The Florida lead funnel prefixes otherwise approved mortgage categories.
-           Retain that market context while still rejecting arbitrary or personal text. */
-        var floridaPrefix='Florida / ';
-        var isFlorida=rawProgram.indexOf(floridaPrefix)===0;
-        var baseProgram=isFlorida?rawProgram.slice(floridaPrefix.length):rawProgram;
-        var safeProgram=knownPrograms.indexOf(baseProgram)>=0?
-          (isFlorida?floridaPrefix:'')+baseProgram:'Other Mortgage Inquiry';
-        var rawForm=typeof item.form_name==='string'?item.form_name:'';
-        var safeForm=(rawForm.length>0&&rawForm.length<=64&&new RegExp('^[a-z0-9-]+$').test(rawForm))?rawForm:'lead_form';
-        var rawPath=window.location.pathname||'/';
-        var safePath=(rawPath.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(rawPath))?rawPath:'/';
-        window.gtag('event','generate_lead',{
-          'send_to':'G-GB57YWMKBH',
-          'value':1.0,
-          'currency':'USD',
-          'lead_event_id':leadEventId,
-          'form_name':safeForm,
-          'program_interest':safeProgram,
-          'page_path':safePath
-        });
-      }
-    }
-  };
-  window.__wccmAdsLeadScanner=setInterval(scan,200);
-  /* A tap on the application link leaves the page: read the queue right after
-     the click instead of waiting for the next tick. */
-  if(typeof document!=='undefined'&&document.addEventListener){
-    document.addEventListener('click',function(){setTimeout(scan,0);});
-  }
-})();
-
-window.gtag('js',new Date());
-window.gtag('config','AW-18417657219');
-window.gtag('config','G-GB57YWMKBH');
-</script>
-<!-- End Google tag - Google Ads -->
-<!-- OpenAI Ads pixel -->
-<script>
-(function(w,d,s,u){
-  if(w.oaiq)return;
-  var q=function(){q.q.push(arguments);};
-  q.q=[];
-  w.oaiq=q;
-  var js=d.createElement(s);js.async=true;js.src=u;
-  var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(js,f);
-})(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
-window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
-
-/* Same accepted-lead signal as the Google Ads block; lead_event_id doubles as
-   the OpenAI event_id so a resent lead is deduplicated. */
-(function(){
-  if(window.__wccmOpenAiLeadHook)return;
-  window.__wccmOpenAiLeadHook=true;
-  window.__wccmOpenAiLeadCursor=0;
-  window.__wccmOpenAiLeadSentIds=window.__wccmOpenAiLeadSentIds||{};
-  setInterval(function(){
-    var dl=window.dataLayer||[];
-    while(window.__wccmOpenAiLeadCursor<dl.length){
-      var item=dl[window.__wccmOpenAiLeadCursor++];
-      if(!item||item.event!=='wccm_lead_submit'||item.__wccmOpenAiLeadSent)continue;
-      item.__wccmOpenAiLeadSent=true;
-      var leadEventId=item.lead_event_id||'';
-      if(leadEventId&&window.__wccmOpenAiLeadSentIds[leadEventId])continue;
-      if(leadEventId)window.__wccmOpenAiLeadSentIds[leadEventId]=true;
-      window.oaiq("measure","lead_created",{type:"customer_action"},
-        leadEventId?{event_id:leadEventId}:undefined);
-    }
-  },200);
-})();
-</script>
-<!-- End OpenAI Ads pixel -->
-<!-- Meta pixel -->
-<script>
-(function(w,d,s,u){
-  /* Financial-services pilot: only the public home page, no query strings,
-     explicit advertising consent, and no form or loan conversion events. */
-  if(w.fbq||navigator.globalPrivacyControl===true)return;
-  if(w.location.hostname!=='westcoastcapitalmortgage.com'&&w.location.hostname!=='www.westcoastcapitalmortgage.com')return;
-  if(w.location.pathname!=='/'&&w.location.pathname!=='/index.html')return;
-  if(w.location.search||w.location.hash)return;
-  function start(){
-  if(w.fbq||navigator.globalPrivacyControl===true)return;
-  var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};
-  if(!w._fbq)w._fbq=n;
-  n.push=n;n.loaded=true;n.version='2.0';n.queue=[];
-  var js=d.createElement(s);js.async=true;js.src=u;
-  var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(js,f);
-  w.fbq('set','autoConfig',false,'2219426878697742');
-  w.fbq('init','2219426878697742');
-  w.fbq('track','PageView');
-
-  }
-  function preferences(){
-    var box=d.createElement('div');
-    box.setAttribute('role','group');
-    box.setAttribute('aria-label','Advertising privacy preferences');
-    box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;max-width:440px;padding:14px;background:#fff;color:#182b40;border:1px solid #aaa;border-radius:8px;z-index:9999;font:14px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0002';
-    var text=d.createElement('p');text.textContent='Optional advertising measurement: allow Meta to receive a visit to this public homepage? We do not send loan or application details.';box.appendChild(text);
-    var yes=d.createElement('button');yes.type='button';yes.textContent='Allow';
-    var no=d.createElement('button');no.type='button';no.textContent='Decline';
-    yes.addEventListener('click',function(){box.remove();start();});
-    no.addEventListener('click',function(){box.remove();});
-    box.appendChild(yes);box.appendChild(no);d.body.appendChild(box);
-  }
-  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',preferences,{once:true});else preferences();
-})(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
-</script>
-<!-- End Meta pixel -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Rate Sheet Tool (Internal) | West Coast Capital Mortgage</title>
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261124-mobile-fixes">
 <style>
-  .rt-wrap{max-width:1000px;margin:0 auto;padding:40px 24px}
+  :root{
+    --black:#0b2345;
+    --charcoal:#0b2345;
+    --white:#ffffff;
+    --light:#f5f6f7;
+    --gray:#666666;
+    --border:#dddddd;
+    --blue:#0073e6;
+    --blue-dark:#005db8;
+    --navy:#0b2345;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    color:var(--black);
+    background:var(--white);
+    line-height:1.65;
+    font-size:16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2{margin:0 0 .5em;line-height:1.15;letter-spacing:-.015em;font-weight:800;color:var(--charcoal)}
+  h1{font-size:clamp(1.75rem,3.5vw,2.4rem)}
+  .muted{color:var(--gray)}
+  code{background:#eef2f6;padding:2px 6px;border-radius:4px;font-size:.9em}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font:inherit;font-weight:600;font-size:.86rem;letter-spacing:.04em;text-transform:uppercase;
+    padding:12px 22px;border-radius:6px;border:2px solid transparent;cursor:pointer;
+    transition:background .18s,color .18s,border-color .18s,transform .18s;white-space:nowrap;
+  }
+  .btn:hover:not(:disabled){transform:translateY(-1px)}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn-blue:hover:not(:disabled){background:var(--blue-dark);border-color:var(--blue-dark)}
+  .btn-outline{background:transparent;color:var(--charcoal);border-color:var(--charcoal)}
+  .btn-outline:hover:not(:disabled){background:var(--charcoal);color:#fff}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap}
+
+  .rt-wrap{max-width:1000px;margin:0 auto;padding:36px 24px 56px}
   .rt-head{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:26px}
   .rt-badge{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--charcoal);border-radius:999px;padding:4px 11px}
   .rt-drop{border:2px dashed var(--border);border-radius:14px;padding:34px;text-align:center;background:var(--light);transition:.15s}
@@ -200,31 +65,23 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
   table.rt td.num{text-align:right;font-variant-numeric:tabular-nums}
   .rt-status{margin:16px 0;font-size:.92rem;color:var(--gray)}
   .rt-err{color:#b00020;font-weight:600}
-  textarea#json{width:100%;min-height:200px;margin-top:14px;border:1px solid var(--border);border-radius:10px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
+  textarea#json{width:100%;min-height:200px;margin-top:14px;border:1px solid var(--border);border-radius:10px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;background:#fafbfc}
   .hide{display:none}
-  .rt-note{font-size:.82rem;color:var(--gray);line-height:1.6;background:#fff8e6;border:1px solid #ffe3a3;border-radius:10px;padding:14px 16px;margin-top:18px}
-  ol.rt-steps{font-size:.92rem;color:var(--charcoal);line-height:1.7;margin-top:10px;padding-left:20px}
+  .rt-note{font-size:.84rem;color:var(--charcoal);line-height:1.6;background:#fff8e6;border:1px solid #ffe3a3;border-radius:10px;padding:14px 16px;margin-top:18px}
+  .rt-tok{margin-top:14px}
+  @media(max-width:600px){
+    .rt-wrap{padding:24px 16px 40px}
+    .rt-drop{padding:24px 16px}
+    .btn{white-space:normal}
+  }
 </style>
-
-<!-- Microsoft Clarity -->
-<script type="text/javascript">
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "wzzlo9s35g");
-</script>
 </head>
 <body>
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K2X3X454"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
 <div class="rt-wrap">
   <div class="rt-head">
-    <span class="rt-badge">Internal Tool — not public</span>
-    <h1 style="margin:14px 0 6px">Rate Sheet → Website Updater</h1>
-    <p class="muted" style="margin:0">West Coast Capital Mortgage · Converts the PennyMac TPO rate sheet into the small <code>rates.json</code> your public “Today’s Sample Rates” reads. Everything runs in your browser — the rate sheet is never uploaded anywhere.</p>
+    <span class="rt-badge">Internal Tool &mdash; Isolated Subdomain</span>
+    <h1 style="margin:14px 0 6px">Rate Sheet &rarr; Website Updater</h1>
+    <p class="muted" style="margin:0">West Coast Capital Mortgage &middot; Isolated, tracker-free workspace. Converts the PennyMac TPO rate sheet into <code>rates.json</code> for your public &ldquo;Today&rsquo;s Sample Rates&rdquo; board. Everything runs in your browser &mdash; the rate sheet is never uploaded anywhere.</p>
   </div>
 
   <div class="rt-drop" id="drop">
@@ -238,14 +95,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <input id="comp" type="number" step="0.125" value="2.75">
     </div>
     <div class="rt-field" style="align-self:center">
-      <span class="muted" style="font-size:.85rem">Higher points → higher borrower rate (rebate must cover your comp + admin fee).</span>
+      <span class="muted" style="font-size:.85rem">Higher points &rarr; higher borrower rate (rebate must cover your comp + admin fee).</span>
     </div>
   </div>
 
-  <div id="status" class="rt-status">Waiting for a rate sheet…</div>
+  <div id="status" class="rt-status">Waiting for a rate sheet&hellip;</div>
 
   <div id="result" class="hide">
-    <h2 style="font-size:1.3rem">Preview — best‑case borrower sample rates</h2>
+    <h2 style="font-size:1.3rem">Preview &mdash; best&#8209;case borrower sample rates</h2>
     <table class="rt">
       <thead><tr><th>Product</th><th class="num">Wholesale par</th><th class="num">Borrower rate (no points)</th></tr></thead>
       <tbody id="tbody"></tbody>
@@ -260,9 +117,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <p id="pubstatus" class="rt-status" style="margin-top:10px"></p>
     <details class="rt-tok" id="tokwrap">
       <summary style="cursor:pointer;font-weight:600;font-size:.9rem">GitHub access token (set once)</summary>
-      <p class="muted" style="font-size:.85rem;margin:8px 0">Paste a GitHub <b>fine&#8209;grained token</b> with <b>Contents: Read &amp; write</b> on <code>westccmortgage/WestCoastCapitalMortgage</code>. Stored only in this browser, never in the page or repo.</p>
+      <p class="muted" style="font-size:.85rem;margin:8px 0">Paste a GitHub <b>fine&#8209;grained token</b> with <b>Contents: Read &amp; write</b> on <code>westccmortgage/WestCoastCapitalMortgage</code>. Stored only in this isolated subdomain&rsquo;s browser storage, never in the page or repo.</p>
       <div class="btn-row" style="align-items:center">
-        <input id="ghtoken" type="password" placeholder="github_pat_&hellip;" style="flex:1;min-width:240px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
+        <input id="ghtoken" type="password" autocomplete="off" placeholder="github_pat_&hellip;" style="flex:1;min-width:240px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
         <button class="btn btn-outline" id="savetok" type="button">Save token</button>
         <button class="btn btn-outline" id="cleartok" type="button">Forget</button>
       </div>
@@ -333,28 +190,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         x+=4+sz;
       }
       var d=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true), raw=u.subarray(d,d+cs);
-      if(!/\/$/.test(name)) out[name]= meth===0 ? raw.slice() : fflate.inflateSync(raw,{out:new Uint8Array(us)});
+      if(!/\\/$/.test(name)) out[name]= meth===0 ? raw.slice() : fflate.inflateSync(raw,{out:new Uint8Array(us)});
       p+=46+nl+el+cl;
     }
     return z64 ? fflate.zipSync(out) : u;
   }
-  function num(v){ if(typeof v==='number') return v; if(v==null) return NaN; return parseFloat(String(v).replace(/[^0-9.\-]/g,'')); }
+  function num(v){ if(typeof v==='number') return v; if(v==null) return NaN; return parseFloat(String(v).replace(/[^0-9.\\-]/g,'')); }
 
   function parse(buf){
-    status("Reading rate sheet…");
+    status("Reading rate sheet\u2026");
     var wb;
     try{ wb=XLSX.read(repackZip64(new Uint8Array(buf),fflate),{type:'array'}); }
     catch(e){ status("Could not read this file. Is it the .xlsx rate sheet? ("+e.message+")",true); return; }
     var ws=wb.Sheets["Price"];
-    if(!ws){ status("No “Price” tab found — this doesn’t look like the PennyMac rate sheet.",true); return; }
+    if(!ws){ status("No \u201CPrice\u201D tab found \u2014 this doesn\u2019t look like the PennyMac rate sheet.",true); return; }
     fixRange(ws);
     var rows=XLSX.utils.sheet_to_json(ws,{header:1, blankrows:false, defval:null});
     if(rows.length<2){ status("The Price tab appears to be empty after parsing.",true); return; }
-    // map columns by header name (fallback to default positions)
     var hdr=(rows[0]||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase();});
     function col(name,def){ var i=hdr.indexOf(name); return i<0?def:i; }
     var cC=col('commitperiod',1), cR=col('noterate',2), cP=col('finalbaseprice',3), cN=col('lpname',5), cE=col('effectivetime',6);
-    // which lock periods are present? prefer 30-day, else the smallest available
     var seen={};
     for(var i=1;i<rows.length;i++){ var rr=rows[i]; if(!rr)continue; var cm=num(rr[cC]); if(isFinite(cm)) seen[Math.round(cm)]=1; }
     var avail=Object.keys(seen).map(Number);
@@ -368,26 +223,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       if(cm!==chosen) continue;
       (byName[name]||(byName[name]=[])).push([rate,price]);
     }
-    if(!Object.keys(byName).length){ status("Parsed "+(rows.length-1).toLocaleString()+" rows but couldn’t match the pricing columns/lock period.",true); return; }
+    if(!Object.keys(byName).length){ status("Parsed "+(rows.length-1).toLocaleString()+" rows but couldn\u2019t match the pricing columns/lock period.",true); return; }
     DATA=byName; CHOSEN=chosen;
-    status("Loaded "+(rows.length-1).toLocaleString()+" price points · "+chosen+"-day lock · effective "+(EFF||"(unknown)")+".");
+    status("Loaded "+(rows.length-1).toLocaleString()+" price points \u00B7 "+chosen+"-day lock \u00B7 effective "+(EFF||"(unknown)")+".");
     compute();
   }
 
   function fmtEff(v){
     if(v instanceof Date){ try{return v.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+" PT";}catch(e){} }
-    var s=String(v); // "2026-05-29 14:14:00 -0700"
-    var m=s.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    var s=String(v);
+    var m=s.match(/(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})/);
     if(m){
       var mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(m[2],10)-1];
       var h=parseInt(m[4],10), ap=h>=12?"PM":"AM", h12=((h+11)%12)+1;
-      return mo+" "+parseInt(m[3],10)+", "+m[1]+" · "+h12+":"+m[5]+" "+ap+" PT";
+      return mo+" "+parseInt(m[3],10)+", "+m[1]+" \u00B7 "+h12+":"+m[5]+" "+ap+" PT";
     }
     return s;
   }
 
   function bestByRate(testFn){
-    var b={}; // rate -> min price (best rebate) across member bands
+    var b={};
     for(var name in DATA){
       if(!testFn(name)) continue;
       var arr=DATA[name];
@@ -398,7 +253,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     return b;
   }
-  function fmtRate(r){ return (Math.round(r*1000)/1000).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+"%"; }
+  function fmtRate(r){ return (Math.round(r*1000)/1000).toFixed(3).replace(/0+$/,'').replace(/\\.$/,'')+"%"; }
 
   function compute(){
     if(!DATA) return;
@@ -415,8 +270,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       var rateVal = bor!=null?bor:(rates[rates.length-1]);
       products.push({name:fam[0], rate:Math.round(rateVal*1000)/1000});
       var tr=document.createElement('tr');
-      tr.innerHTML="<td>"+fam[0]+"</td><td class='num'>"+(par!=null?fmtRate(par):"—")+
-        "</td><td class='num'><b>"+fmtRate(rateVal)+"</b></td>";
+      var td1=document.createElement('td'); td1.textContent=fam[0];
+      var td2=document.createElement('td'); td2.className='num'; td2.textContent=par!=null?fmtRate(par):"\u2014";
+      var td3=document.createElement('td'); td3.className='num';
+      var bEl=document.createElement('b'); bEl.textContent=fmtRate(rateVal);
+      td3.appendChild(bEl);
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
       tbody.appendChild(tr);
     });
     var out={
@@ -430,7 +289,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     window.__rates=out;
   }
 
-  // wiring
   var fileEl=document.getElementById('file'), drop=document.getElementById('drop');
   function handle(file){
     if(!file) return;
@@ -460,7 +318,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   if(tokInput && localStorage.getItem(TOKKEY)) tokInput.value=localStorage.getItem(TOKKEY);
   function pub(msg,err){var e=document.getElementById('pubstatus'); if(e){e.textContent=msg; e.className="rt-status"+(err?" rt-err":"");}}
   var stBtn=document.getElementById('savetok');
-  if(stBtn) stBtn.addEventListener('click',function(){ var v=(tokInput.value||"").trim(); if(v){localStorage.setItem(TOKKEY,v); pub("Token saved in this browser.");} else pub("Paste a token first.",true); });
+  if(stBtn) stBtn.addEventListener('click',function(){ var v=(tokInput.value||"").trim(); if(v){localStorage.setItem(TOKKEY,v); pub("Token saved in this isolated subdomain's browser storage.");} else pub("Paste a token first.",true); });
   var clBtn=document.getElementById('cleartok');
   if(clBtn) clBtn.addEventListener('click',function(){ localStorage.removeItem(TOKKEY); if(tokInput)tokInput.value=""; pub("Token removed from this browser."); });
   function b64utf8(s){ return btoa(unescape(encodeURIComponent(s))); }
@@ -468,13 +326,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   if(pubBtn) pubBtn.addEventListener('click',function(){
     if(!window.__rates){ pub("Load a rate sheet first.",true); return; }
     var token=((tokInput&&tokInput.value)||localStorage.getItem(TOKKEY)||"").trim();
-    if(!token){ pub("Add your GitHub token first (open “GitHub access token” below).",true); var w=document.getElementById('tokwrap'); if(w)w.open=true; return; }
+    if(!token){ pub("Add your GitHub token first (open \u201CGitHub access token\u201D below).",true); var w=document.getElementById('tokwrap'); if(w)w.open=true; return; }
     localStorage.setItem(TOKKEY,token);
-    pubBtn.disabled=true; pub("Publishing…");
+    pubBtn.disabled=true; pub("Publishing\u2026");
     var url="https://api.github.com/repos/"+GH.owner+"/"+GH.repo+"/contents/"+GH.path;
     var headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
     var content=b64utf8(JSON.stringify(window.__rates,null,2));
-    // no-store: a cached GET returns the previous sha, and the PUT then fails with "does not match"
     fetch(url+"?ref="+encodeURIComponent(GH.branch),{headers:headers,cache:"no-store"})
       .then(function(r){ if(r.status===200) return r.json(); if(r.status===404) return null; return r.json().then(function(j){ throw new Error((j&&j.message)||("HTTP "+r.status)); }); })
       .then(function(cur){
@@ -485,13 +342,82 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); })
       .then(function(res){
         pubBtn.disabled=false;
-        if(res.ok) pub("✓ Published to GitHub. The live Today’s Rates page updates in ~1 minute.");
-        else if(res.status===409) pub("Publish failed: rates.json changed on GitHub while publishing — click Publish again.",true);
-        else pub("Publish failed: "+((res.j&&res.j.message)||("HTTP "+res.status))+" — check the token has Contents: Read & write on this repo.",true);
+        if(res.ok) pub("\u2713 Published to GitHub. The live Today\u2019s Rates page updates in ~1 minute.");
+        else if(res.status===409) pub("Publish failed: rates.json changed on GitHub while publishing \u2014 click Publish again.",true);
+        else pub("Publish failed: "+((res.j&&res.j.message)||("HTTP "+res.status))+" \u2014 check the token has Contents: Read & write on this repo.",true);
       })
       .catch(function(e){ pubBtn.disabled=false; pub("Publish failed: "+e.message+" (token, permissions, or network).",true); });
   });
 })();
 </script>
 </body>
-</html>
+</html>`;
+
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0b2345"/><text x="16" y="22" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="14" fill="#ffffff">W</text></svg>`;
+
+const SECURITY_HEADERS = {
+  "X-Robots-Tag": "noindex, nofollow",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cache-Control": "no-store",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Content-Security-Policy": [
+    "default-src 'none'",
+    "script-src 'unsafe-inline' https://cdn.jsdelivr.net",
+    "style-src 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "connect-src https://api.github.com",
+    "img-src 'self' data:",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; "),
+};
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", { status: 405, headers: SECURITY_HEADERS });
+    }
+    if (url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nDisallow: /\n", {
+        status: 200,
+        headers: {
+          ...SECURITY_HEADERS,
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      });
+    }
+    if (url.pathname === "/favicon.svg") {
+      return new Response(FAVICON_SVG, {
+        status: 200,
+        headers: {
+          ...SECURITY_HEADERS,
+          "Content-Type": "image/svg+xml; charset=utf-8",
+        },
+      });
+    }
+    if (url.pathname === "/" || url.pathname === "/rate-tools" || url.pathname === "/rate-tools.html") {
+      if (url.pathname !== "/") {
+        return Response.redirect(`${url.origin}/`, 301);
+      }
+      return new Response(HTML, {
+        status: 200,
+        headers: {
+          ...SECURITY_HEADERS,
+          "Content-Type": "text/html; charset=utf-8",
+        },
+      });
+    }
+    return new Response("Not Found", {
+      status: 404,
+      headers: {
+        ...SECURITY_HEADERS,
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+    });
+  },
+};
