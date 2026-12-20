@@ -28,7 +28,7 @@ class VisibilityTest(unittest.TestCase):
             self.assertEqual(company['name'], 'West Coast Capital Mortgage')
             self.assertNotIn('alternateName', company)
             self.assertEqual({i['value'] for i in company['identifier']}, {'2817729', '02440065'})
-            self.assertEqual(company['telephone'], '+1-310-654-1577')
+            self.assertEqual(company['telephone'], '+1-310-686-5053')
             self.assertEqual(company['address'], {'@type':'PostalAddress','streetAddress':'150 E Olive Ave, Unit 112','addressLocality':'Burbank','addressRegion':'CA','postalCode':'91502','addressCountry':'US'})
         person = schemas('index.html')[0]['founder']
         self.assertEqual(person['@type'], 'Person')

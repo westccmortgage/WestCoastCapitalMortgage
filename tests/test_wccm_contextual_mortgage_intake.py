@@ -21,16 +21,16 @@ class ContextualMortgageIntakeTest(unittest.TestCase):
         self.assertIn("if(scenario!=='second-opinion')return", html)
         self.assertIn("interest.value='Mortgage Second Opinion'", html)
 
-    def test_florida_condo_has_short_first_step_and_full_application(self):
+    def test_florida_condo_has_short_first_step_and_preapproval_call(self):
         html = (ROOT / "florida-condo-financing.html").read_text(encoding="utf-8")
-        self.assertIn('href="contact.html?scenario=florida-condo">Request a Florida Condo Review</a>', html)
-        self.assertIn('href="/apply" data-cta="preapproval">Start Full Application</a>', html)
+        self.assertIn('href="/contact?scenario=florida-condo">Request a Florida Condo Review</a>', html)
+        self.assertIn('href="/apply" data-cta="preapproval">Request a Preapproval Call</a>', html)
         self.assertIn("NMLS #2817729", html)
 
-    def test_foreign_national_has_short_first_step_and_full_application(self):
+    def test_foreign_national_has_short_first_step_and_preapproval_call(self):
         html = (ROOT / "foreign-national-loans.html").read_text(encoding="utf-8")
-        self.assertIn('href="contact.html?scenario=foreign-national">Request a Foreign-National Mortgage Review</a>', html)
-        self.assertIn('href="apply.html">Start Full Application</a>', html)
+        self.assertIn('href="/contact?scenario=foreign-national">Request a Foreign-National Mortgage Review</a>', html)
+        self.assertIn('href="apply.html">Request a Preapproval Call</a>', html)
         self.assertIn("NMLS #2817729", html)
 
 

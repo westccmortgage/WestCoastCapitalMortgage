@@ -38,7 +38,7 @@ CONTACT_OLD_DESC = (
     "Licensed mortgage lender in California. NMLS #2817729."
 )
 CONTACT_NEW_DESC = (
-    "Contact West Coast Capital Mortgage at (310) 654-1577 for mortgage "
+    "Contact West Coast Capital Mortgage at (310) 686-5053 for mortgage "
     "questions, scenario review, purchase, refinance, jumbo, self-employed, "
     "bank-statement, Non-QM and investor financing. Company NMLS #2817729."
 )
@@ -63,7 +63,7 @@ CONTACT_NEW_SCHEMA = '''{
   "@id": "https://westcoastcapitalmortgage.com/#organization",
   "legalName": "West Coast Capital Mortgage",
   "url": "https://westcoastcapitalmortgage.com",
-  "telephone": "+1-310-654-1577",
+  "telephone": "+1-310-686-5053",
   "email": "westccmortgage@gmail.com",
   "address": {
     "@type": "PostalAddress",
