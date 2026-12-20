@@ -20,10 +20,10 @@
 <link rel="stylesheet" href="css/tutorial.css?v=20260716">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Organization","name":"Before Jumbo Loan","url":"https://beforejumboloan.com/","description":"An educational mortgage strategy resource — compare your review path before you go jumbo.","parentOrganization":{"@type":"Organization","name":"West Coast Capital Mortgage","identifier":"NMLS #2817729","url":"https://westcoastcapitalmortgage.com"},"knowsLanguage":["en","ru","uk"]}
+{"@context":"https://schema.org","@type":"Organization","name":"Before Jumbo Loan","url":"https://beforejumboloan.com/","description":"An educational mortgage strategy resource — compare your review path before you go jumbo.","parentOrganization":{"@type":"Organization","name":"West Coast Capital Mortgage Inc.","identifier":"NMLS #2817729","url":"https://westcoastcapitalmortgage.com"},"knowsLanguage":["en","ru","uk"]}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Before Jumbo Loan","url":"https://beforejumboloan.com/","inLanguage":["en","es","ru","zh"],"publisher":{"@type":"Organization","name":"West Coast Capital Mortgage","identifier":"NMLS #2817729"}}
+{"@context":"https://schema.org","@type":"WebSite","name":"Before Jumbo Loan","url":"https://beforejumboloan.com/","inLanguage":["en","es","ru","zh"],"publisher":{"@type":"Organization","name":"West Coast Capital Mortgage Inc.","identifier":"NMLS #2817729"}}
 </script>
 </head>
 <body class="home">
@@ -124,9 +124,9 @@
         <div class="matters">
           <p class="matters__title">What matters most before you go jumbo</p>
           <ol class="matters__list">
-            <li><b>Credit score (FICO).</b> 740+ is already strong pricing — you don’t need 780. Below 740 your rate goes up.</li>
-            <li><b>Down payment.</b> 20% down removes monthly mortgage insurance (PMI). Less than 20% adds PMI.</li>
-            <li><b>Income type.</b> W-2 is full-doc; bank statements / 1099 are Non-QM and price higher.</li>
+            <li><b>Credit score (FICO).</b> Pricing can differ at 740 and 780. It also depends on the loan-to-value ratio and program.</li>
+            <li><b>Down payment.</b> Conventional loans with less than 20% down may require private mortgage insurance (PMI). Requirements vary by program.</li>
+            <li><b>Income type.</b> Self-employed borrowers with 1099 income may qualify using tax returns. Compare that option with a 1099-only or bank statement program.</li>
             <li><b>County line.</b> Your loan amount vs the property county’s conforming limit sets the review path.</li>
           </ol>
         </div>
@@ -209,11 +209,11 @@
                 <div class="ig"><label>Occupancy</label><output class="ig__out" data-occ-out>Primary residence</output></div>
 
                 <div class="ig ig--full" data-tutorial="income-type">
-                  <label for="hs-doc">Income type — drives your rate</label>
+                  <label for="hs-doc">Income documentation for this example</label>
                   <select id="hs-doc">
                     <option value="w2">W-2</option>
-                    <option value="self_employed">Self-employed</option>
-                    <option value="ten99">1099</option>
+                    <option value="self_employed">Self-employed (tax returns)</option>
+                    <option value="ten99">1099 only (Non-QM example)</option>
                     <option value="bank_statement">Bank statements (Non-QM)</option>
                   </select>
                   <p class="ig__hint" data-ho-docnote></p>
@@ -226,13 +226,13 @@
                   <p class="ig__hint" data-ho-taxnote></p>
                 </div>
                 <div class="ig ig--full"><label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:600"><input type="checkbox" id="hs-coadd" style="width:auto;margin:0"> Add a co-borrower (combine income)</label></div>
-                <div class="ig ig--full" id="hs-co-doc-wrap" hidden><label for="hs-doc2">Co-borrower income type</label><select id="hs-doc2"><option value="w2">W-2</option><option value="self_employed">Self-employed</option><option value="ten99">1099</option><option value="bank_statement">Bank statements (Non-QM)</option></select></div>
+                <div class="ig ig--full" id="hs-co-doc-wrap" hidden><label for="hs-doc2">Co-borrower income type</label><select id="hs-doc2"><option value="w2">W-2</option><option value="self_employed">Self-employed (tax returns)</option><option value="ten99">1099 only (Non-QM example)</option><option value="bank_statement">Bank statements (Non-QM)</option></select></div>
                 <div class="ig ig--full" id="hs-co-income-wrap" hidden><label for="hs-income2">Co-borrower income (per year)</label><input id="hs-income2" type="number" inputmode="numeric" min="0" step="5000" value="0" placeholder="$ per year"></div>
 
                 <div class="ig ig--full ig--score" data-tutorial="fico">
-                  <label for="hs-score">Credit score (FICO) — drives your rate <b id="hs-score-out">740</b></label>
+                  <label for="hs-score">Credit score (FICO) <b id="hs-score-out">740</b></label>
                   <input id="hs-score" type="range" min="580" max="800" step="5" value="740">
-                  <p class="ig__hint" data-ho-scoretier>Strong (740+) — already great for pricing</p>
+                  <p class="ig__hint" data-ho-scoretier>Illustrative credit tier. Actual pricing varies.</p>
                 </div>
 
                 <div class="ig ig--full" data-show="purchase rate_term cash_out investment second_home unknown" data-tutorial="property-value">
@@ -391,8 +391,8 @@
 
           <!-- confirmed + unsupported state → no application, contact only -->
           <div class="state-block" data-cta-state hidden>
-            <p class="state-block__title">Licensed review is not available for this property state yet.</p>
-            <p class="state-block__text">BeforeJumboLoan.com can organize the scenario, but West Coast Capital Mortgage is currently routing applications only for supported states. Check back soon or contact us to ask about future availability.</p>
+            <p class="state-block__title">Home mortgage review is unavailable for this property state.</p>
+            <p class="state-block__text">Our home mortgage team serves California, Florida and Texas. Business-purpose investment projects can be reviewed in all 50 states. Availability varies by property and lender.</p>
             <a class="btn btn--ghost btn--lg" data-cta-contact href="contact.html">Contact Us About This State →</a>
           </div>
 
@@ -438,9 +438,9 @@
 <!-- WCCM canonical contact & licensing — keep identical across all sites -->
 <div class="wccm-legal" style="max-width:920px;margin:28px auto 0;padding:22px 20px 6px;text-align:center;font-family:Inter,system-ui,sans-serif;line-height:1.7;border-top:1px solid rgba(150,150,150,.28)">
   <div style="font-weight:700;letter-spacing:.09em;font-size:.95rem;color:#b08a4c;margin-bottom:8px">WEST COAST CAPITAL MORTGAGE</div>
-  <div style="font-size:.92rem;color:inherit;opacity:.9">150 E Olive Ave, Unit 112 &middot; Burbank, CA 91502 &middot; <a href="tel:+13106541577" style="color:inherit;text-decoration:none">(310) 654-1577</a></div>
+  <div style="font-size:.92rem;color:inherit;opacity:.9">150 E Olive Ave, Unit 112 &middot; Burbank, CA 91502 &middot; <a href="tel:+13106865053" style="color:inherit;text-decoration:none">(310) 686-5053</a></div>
   <div style="font-size:.82rem;color:inherit;opacity:.72;margin-top:8px">
-    West Coast Capital Mortgage &mdash; NMLS #2817729 &middot; CA DRE Corporation License #02440065<br>
+    West Coast Capital Mortgage Inc. &mdash; NMLS #2817729 &middot; CA DRE Corporation License #02440065<br>
     Anatoliy Kanevsky &mdash; NMLS #2775380 &middot; California Real Estate Broker DRE #01385024
   </div>
   <div style="margin-top:12px"><a href="https://westcoastcapitalmortgage.com/leave-a-review" style="color:#b08a4c;font-weight:700;text-decoration:none">&#9733; Leave us a Google review &rarr;</a></div>
@@ -452,12 +452,12 @@
   <div class="cookie-actions"><button class="btn btn--primary btn--sm" data-consent-accept>Accept</button><button class="btn btn--ghost btn--sm" data-consent-decline>Decline</button></div>
 </div>
 
-<script src="js/rate-config.js?v=20260716" defer></script>
+<script src="js/rate-config.js?v=20261220-a" defer></script>
 <script src="js/loan-limits.js?v=20260716" defer></script>
-<script src="js/engine.js?v=20260716" defer></script>
-<script src="js/site.js?v=20260716" defer></script>
-<script src="js/compliance.js?v=20260716" defer></script>
-<script src="js/home.js?v=20260716" defer></script>
+<script src="js/engine.js?v=20261220-a" defer></script>
+<script src="js/site.js?v=20261220-a" defer></script>
+<script src="js/compliance.js?v=20261220-a" defer></script>
+<script src="js/home.js?v=20261220-a" defer></script>
 <script src="js/tutorial.js?v=20260716" defer></script>
 <script>
 /* Financial Navigator intro panel: silent looping teaser, one tap for sound.

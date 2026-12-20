@@ -22,8 +22,8 @@ GOOGLE_ADS_LEAD_DESTINATION = "AW-18417657219/LiA7CPWd4eocEIPLnM5E"
 # GA4 shares the same gtag.js loader as Ads (one library, two config calls).
 GA4_ID = "G-GB57YWMKBH"
 # Keep in step with the script.js stamp in tools/install_wccm_ads_readiness.py.
-ASSET_VERSION = "20261208-mobile-perf"
-BANK_STATEMENT_ASSET_VERSION = "20261002-bank-disclosure"
+ASSET_VERSION = "20261220-state-routing"
+BANK_STATEMENT_ASSET_VERSION = "20261220-bank-disclosure"
 ADS_BLOCK_START = "<!-- Google tag (gtag.js) - Google Ads -->"
 ADS_BLOCK_END = "<!-- End Google tag - Google Ads -->"
 # OpenAI Ads Manager > Conversions > data source (pixel) ID. Empty = not installed.
@@ -62,7 +62,7 @@ window.gtag=window.gtag||function(){{window.dataLayer.push(arguments);}};
   window.__wccmAdsLeadCursor=0;
   window.__wccmAdsLeadSentIds=window.__wccmAdsLeadSentIds||{{}};
   var safePagePath=function(){{
-    var path=window.location.pathname||'/';
+    var path=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
     return (path.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(path))?path:'/';
   }};
   var scan=function(){{
@@ -118,7 +118,7 @@ window.gtag=window.gtag||function(){{window.dataLayer.push(arguments);}};
           (isFlorida?floridaPrefix:'')+baseProgram:'Other Mortgage Inquiry';
         var rawForm=typeof item.form_name==='string'?item.form_name:'';
         var safeForm=(rawForm.length>0&&rawForm.length<=64&&new RegExp('^[a-z0-9-]+$').test(rawForm))?rawForm:'lead_form';
-        var rawPath=window.location.pathname||'/';
+        var rawPath=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
         var safePath=(rawPath.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(rawPath))?rawPath:'/';
         window.gtag('event','generate_lead',{{
           'send_to':'{GA4_ID}',

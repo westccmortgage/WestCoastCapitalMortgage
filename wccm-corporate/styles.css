@@ -963,3 +963,18 @@ body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer div.wc
 
 /* Light footers (e.g. Washington, New York pages): keep the licensing line readable. */
 footer.footer .wccm-license-line{color:var(--gray)}
+
+/* Primary mortgage markets */
+.mortgage-compact-hero .state-routes{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 16px}
+.mortgage-compact-hero .state-routes a{display:inline-flex;min-height:46px;align-items:center;justify-content:center;background:white;color:#102d51;border-radius:9px;font-size:1rem;font-weight:650;padding:10px 22px}
+.mortgage-compact-hero .state-routes a:hover{background:#dcecff}
+.mortgage-compact-hero .project-route{display:inline-block;color:#fff;font-size:1rem;line-height:1.5;max-width:540px}
+.mortgage-compact-hero .project-route span{display:inline-block;color:#c2e1ff;text-decoration:underline;text-underline-offset:4px}
+.mortgage-compact-hero .state-routes a:focus-visible,.mortgage-compact-hero .project-route:focus-visible{outline:3px solid #ffc86a;outline-offset:4px}
+@media(max-width:760px){
+.mortgage-compact-hero:has(.state-routes){padding:184px 0 30px}
+.mortgage-compact-hero:has(.state-routes)::before{height:200px}
+.mortgage-compact-hero:has(.state-routes)::after{background:linear-gradient(180deg,transparent 0,#0b2345 200px)}
+.mortgage-compact-hero .state-routes{gap:7px;margin:16px 0}
+.mortgage-compact-hero .state-routes a{flex:1;padding:9px 10px;font-size:.94rem}
+}

@@ -327,7 +327,7 @@
     if(!consent())return;
     var p=new URLSearchParams(location.search);
     KEYS.forEach(function(k){if(p.get(k))set("bjl_attr_"+k,p.get(k));});
-    if(!get("bjl_attr_landing_page"))set("bjl_attr_landing_page",location.href);
+    if(!get("bjl_attr_landing_page"))set("bjl_attr_landing_page",location.origin+location.pathname);
   }
   function init(){
     if(!consent())return;
@@ -343,8 +343,8 @@
   function attribution(){
     capture();var a={};
     KEYS.forEach(function(k){a[k]=consent()?get("bjl_attr_"+k):"";});
-    a.landing_page=consent()?get("bjl_attr_landing_page"):"";
-    a.submission_page=location.href;
+    a.landing_page=consent()?get("bjl_attr_landing_page").split(/[?#]/)[0]:"";
+    a.submission_page=location.origin+location.pathname;
     a.lead_event_id="bjl_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10);
     return a;
   }
@@ -354,7 +354,7 @@
     sent[id]=true;init();
     var finished=false;
     function finish(){if(finished)return;finished=true;if(done)done();}
-    window.dataLayer.push({event:"bjl_lead_submit",lead_event_id:id,page_location:location.href});
+    window.dataLayer.push({event:"bjl_lead_submit",lead_event_id:id,page_location:location.origin+location.pathname});
     window.gtag("event","conversion",{send_to:DEST,value:1,currency:"USD",transaction_id:id,event_callback:finish,event_timeout:1500});
     if(done)setTimeout(finish,1800);
   }
@@ -382,7 +382,7 @@
         var n=form.querySelector("[data-bjl-error]");
         if(!n){n=document.createElement("p");n.setAttribute("data-bjl-error","");n.setAttribute("role","alert");form.appendChild(n);}
         n.textContent="Your request could not be sent. Please try again or call ";
-        var tel=document.createElement("a");tel.href="tel:+13106541577";tel.textContent="(310) 654-1577";
+        var tel=document.createElement("a");tel.href="tel:+13106865053";tel.textContent="(310) 686-5053";
         n.appendChild(tel);n.appendChild(document.createTextNode("."));
       });
     },true);

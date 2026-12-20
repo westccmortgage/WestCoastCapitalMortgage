@@ -11,21 +11,21 @@
   var C = {
     product_brand: "California MTG",
     product_description: "educational mortgage strategy resource",
-    licensed_review_entity: "West Coast Capital Mortgage",
+    licensed_review_entity: "West Coast Capital Mortgage Inc.",
     company_nmls: "2817729",
     individual_name: "Anatoliy Kanevsky",
     individual_nmls: "2775380",
+    company_ca_dre: "02440065",
     ca_dre: "01385024",
     lead_email: "REPLACE_WITH_PRODUCTION_LEAD_EMAIL",
-    phone: "REPLACE_WITH_PRODUCTION_PHONE",
-    business_address: "REPLACE_WITH_PRODUCTION_ADDRESS",
+    phone: "(310) 686-5053",
+    business_address: "150 E Olive Ave, Unit 112, Burbank, CA 91502",
     equal_housing: true,
     verification_status: "verify before production launch",
     nmls_consumer_access_url: "https://www.nmlsconsumeraccess.org/",
-    // Configurable license footprint — left empty until confirmed, so the site
-    // never asserts active state licensing it can't back up.
-    states_active: [],
-    states_pending_or_future: ["CA", "FL"],
+    // Service area is distinct from portal availability. Texas starts on the state review page.
+    states_active: ["CA", "FL", "TX"],
+    states_pending_or_future: [],
     // Single source of truth for the lender-application redirect. The secure
     // application portal (ARIVE / my1003app) is shown ONLY for these states.
     supported_application_states: ["CA", "FL"],
@@ -36,6 +36,20 @@
   function isSupportedState(st) {
     st = String(st == null ? "" : st).trim().toUpperCase();
     return C.supported_application_states.indexOf(st) > -1;
+  }
+
+  // No borrower data or calculator inputs are sent to another site.
+  function reviewRoute(state, investment) {
+    var st = String(state || "").trim().toUpperCase();
+    if (investment) return {
+      url: "https://westcoastcapitalinvestment.com/?program=dscr",
+      label: "Explore business-purpose investment financing · 50 states →"
+    };
+    if (st === "TX") return {
+      url: "https://westcoastcapitalmortgage.com/texas",
+      label: "Review Texas home mortgage options →"
+    };
+    return null;
   }
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,7 +66,7 @@
 
   function licensingSentence() {
     return "Licensed mortgage review may be provided by " + C.licensed_review_entity +
-      ", NMLS #" + C.company_nmls + " (" + C.individual_name + ", NMLS #" + C.individual_nmls +
+      ", Company NMLS #" + C.company_nmls + ", CA DRE Corporation #" + C.company_ca_dre + " (" + C.individual_name + ", NMLS #" + C.individual_nmls +
       "; CA DRE #" + C.ca_dre + "), where licensed and applicable.";
   }
 
@@ -96,14 +110,17 @@
         a.textContent = C.lead_email; a.setAttribute("href", "mailto:" + C.lead_email);
       });
     }
-    if (realPhone()) setHTML('[data-compliance="phone"]', C.phone);
+    if (realPhone()) document.querySelectorAll('[data-compliance="phone"]').forEach(function (a) {
+      a.textContent = C.phone;
+      if (a.tagName === "A") a.setAttribute("href", "tel:+13106865053");
+    });
   }
 
   global.BJL_COMPLIANCE = C;
   global.BJLCompliance = {
     config: C, render: render, footerLegalHTML: footerLegalHTML,
     licensingSentence: licensingSentence, educationalDisclaimer: educationalDisclaimer,
-    isSupportedState: isSupportedState,
+    isSupportedState: isSupportedState, reviewRoute: reviewRoute,
     applicationUrl: function () { return C.application_portal_url; },
     supportedStates: function () { return C.supported_application_states.slice(); }
   };

@@ -203,7 +203,7 @@
 
   /* ---------- Credit score → rate add-on (educational, deterministic) ---------- */
   var SCORE_BANDS_FALLBACK = [
-    { min: 740, add: 0.00, tier: "Strong (740+) — already great for pricing" },
+    { min: 740, add: 0.00, tier: "Illustrative tier (740+)" },
     { min: 720, add: 0.25, tier: "Good (720–739)" },
     { min: 700, add: 0.50, tier: "Fair (700–719)" },
     { min: 680, add: 0.875, tier: "Below par (680–699)" },
@@ -256,11 +256,11 @@
     return loan * (annualPct / 100) / 12;
   }
 
-  /* ---------- Income documentation type → rate add-on (Non-QM prices higher) ---------- */
+  /* ---------- Income documentation type → rate add-on (illustrative assumptions) ---------- */
   var DOC_FALLBACK = [
     { key: "w2", add: 0.00, label: "W-2 (full documentation)", nonqm: false },
     { key: "self_employed", add: 0.125, label: "Self-employed (tax returns)", nonqm: false },
-    { key: "ten99", add: 0.75, label: "1099 (Non-QM)", nonqm: true },
+    { key: "ten99", add: 0.75, label: "1099 only (Non-QM example)", nonqm: true },
     { key: "bank_statement", add: 0.90, label: "Bank statements (Non-QM)", nonqm: true }
   ];
   function docTypes() {

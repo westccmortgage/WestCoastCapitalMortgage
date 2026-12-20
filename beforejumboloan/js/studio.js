@@ -38,6 +38,13 @@
   (function prefill() {
     try {
       var qs = new URLSearchParams(location.search);
+      if (location.hash === "#scenario") {
+        try {
+          var pending = JSON.parse(sessionStorage.getItem("bjl_scenario_transfer") || "null");
+          sessionStorage.removeItem("bjl_scenario_transfer");
+          if (pending && Date.now() - pending.at < 120000) qs = new URLSearchParams(pending.params);
+        } catch (e) { /* No prefill when storage is unavailable. */ }
+      }
       if (qs.get("price")) S.price = KW.parseNum(qs.get("price"));
       if (qs.get("downpct")) S.downPct = KW.parseNum(qs.get("downpct"));
       if (qs.get("occ")) S.occupancy = mapOcc(qs.get("occ"));
@@ -72,7 +79,7 @@
     } catch (e) {}
     try {
       var saved = JSON.parse(localStorage.getItem("kw_scenario") || "null");
-      if (saved) {
+      if (saved && location.hash !== "#scenario" && !location.search) {
         if (saved.price) S.price = saved.price;
         if (saved.downPct != null) S.downPct = saved.downPct;
         if (saved.occ && !S.occupancy) S.occupancy = mapOcc(saved.occ);
@@ -169,6 +176,13 @@
   }
 
   /* ---------- conversion CTA: state-gated lender application (CA/FL) ---------- */
+  function reviewRoute() {
+    var comp = window.BJLCompliance;
+    var investment = S.occupancy ? S.occupancy === "Investment property"
+      : (S.intent ? S.intent === "Buy an investment property" : S.scenario_type === "investment");
+    return comp && comp.reviewRoute && comp.reviewRoute(S.property_state, investment);
+  }
+
   function renderAppCta() {
     if (!$("[data-app-panel]")) return;
     var comp = window.BJLCompliance;
@@ -177,8 +191,16 @@
     var cta = $("[data-app-cta]"), helper = $("[data-app-helper]"), block = $("[data-app-state]"), prompt = $("[data-app-prompt]");
     function show(el, on) { if (el) el.hidden = !on; }
     show(cta, false); show(helper, false); show(block, false); show(prompt, false);
-    if (supported) {
-      if (cta) cta.setAttribute("href", (comp.applicationUrl && comp.applicationUrl()) || "#");
+    var route = confirmed && reviewRoute();
+    if (route && cta) {
+      cta.setAttribute("href", route.url);
+      cta.textContent = route.label;
+      show(cta, true);
+    } else if (supported) {
+      if (cta) {
+        cta.setAttribute("href", (comp.applicationUrl && comp.applicationUrl()) || "#");
+        cta.textContent = "Continue to Secure Lender Application →";
+      }
       show(cta, true); show(helper, true);
     } else if (confirmed) {
       show(block, true);
@@ -672,12 +694,12 @@
     var rateAssumption = (S.rate != null && S.rate !== "")
       ? (S.rate + "%")
       : (KW.rateFor({ loan: S.loan, scenario_type: S.scenario_type, occupancy: S.occupancy }).rate + "% (assumption)");
-    var appSupported = !!(window.BJLCompliance && window.BJLCompliance.isSupportedState && window.BJLCompliance.isSupportedState(S.property_state));
+    var appSupported = !!(S.property_county && !S.needs_property_location && !reviewRoute() && window.BJLCompliance && window.BJLCompliance.isSupportedState && window.BJLCompliance.isSupportedState(S.property_state));
     var data = {
       "form-name": BRAND.studioFormName,
       "bot-field": "",
       lead_source: BRAND.leadSource,
-      page_url: location.href,
+      page_url: location.origin + location.pathname,
       timestamp: new Date().toISOString(),
       market_name: o.market,
       market_slug: o.marketSlug,

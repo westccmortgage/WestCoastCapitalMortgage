@@ -352,7 +352,7 @@
         var pct = Math.round(o.ltv * 1000) / 10;
         var lEl = $('[data-ho="ltv"]');
         if (lEl) {
-          lEl.textContent = pct + "%" + (o.ltv > 0.8 ? " · under 20% down (PMI applies)" : " · 20%+ down (no PMI)");
+          lEl.textContent = pct + "%" + (o.ltv > 0.8 ? " · PMI included in this estimate" : " · no PMI assumed");
           lEl.setAttribute("data-high", o.ltv > 0.8 ? "yes" : "no");
         }
       }
@@ -363,15 +363,15 @@
     if (miRow) {
       var showMi = o.mi > 0;
       miRow.hidden = !showMi;
-      if (showMi) set('[data-ho="mi"]', fmt(o.mi) + "/mo (until you reach 20% equity)");
+      if (showMi) set('[data-ho="mi"]', fmt(o.mi) + "/mo (estimate only, cancellation rules vary)");
     }
 
     // Score tier + income-type notes (educational drivers).
     if (o.ra) {
-      set("[data-ho-scoretier]", (o.ra.scoreTier || "") + (o.ra.scoreAdj > 0 ? " · +" + o.ra.scoreAdj.toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + "% to your rate" : " · no rate add-on"));
-      set("[data-ho-docnote]", o.nonqm
-        ? ((o.ra.docLabel || "Non-QM") + " — Non-QM, rate is higher (+" + (o.ra.docAdj || 0) + "%)")
-        : ((o.ra.docLabel || "W-2") + " — full documentation, baseline pricing"));
+      set("[data-ho-scoretier]", "Model only · " + (o.ra.scoreTier || "pricing varies by program") +
+        (o.ra.manual ? " · manual rate used" : " · assumed adjustment +" + o.ra.scoreAdj + " percentage points"));
+      set("[data-ho-docnote]", (o.ra.docLabel || "Documentation") +
+        (o.ra.manual ? " · manual rate used" : " · assumed adjustment +" + o.ra.docAdj + " percentage points"));
       if (E.rateOverride && document.activeElement !== E.rateOverride) E.rateOverride.placeholder = String(o.ra.autoRate != null ? o.ra.autoRate : o.ra.rate);
       set("[data-ho-ratemanual]", o.ra.manual ? "manual rate" : "assumption");
     }
@@ -403,7 +403,7 @@
       if (o.totalDebts > 0 && o.realDti != null) qn += " Includes " + fmt(o.totalDebts) + "/mo of other debts.";
       if (o.coOn) {
         qn = "Combined income " + fmt(o.combinedIncome) + " (2 borrowers). " + qn;
-        if (o.effDocType !== S.docType) qn += " Rate reflects the higher-cost income type between the two borrowers (Non-QM pricing).";
+        if (o.effDocType !== S.docType) qn += " This example uses the larger assumed documentation adjustment for the two borrowers.";
       }
       set("[data-ho-qualnote]", qn);
     }
@@ -418,8 +418,8 @@
         ? ("Approx. income taxes: " + fmt(o.tax.federal) + " federal + " + fmt(o.tax.state) + " state ("
            + S.state + " ~" + o.tax.stateRate + "%" + (noStateTax ? ", no state income tax" : "") + "). Very rough — single filer, standard deduction. Not tax advice.")
         : "Enter an annual income to estimate approximate income taxes.");
-      var rf = "Rate factors: " + o.ra.baseRate + "% base"
-        + (o.ra.scoreAdj > 0 ? " + " + o.ra.scoreAdj + "% (score " + S.creditScore + ")" : " + 0% (score " + S.creditScore + ", 740+)")
+      var rf = o.ra.manual ? "Manual rate assumption " + o.ra.rate + "%" : "Model assumptions: " + o.ra.baseRate + "% base"
+        + (o.ra.scoreAdj > 0 ? " + " + o.ra.scoreAdj + "% (score " + S.creditScore + ")" : " + 0% (score " + S.creditScore + ")")
         + (o.ra.docAdj > 0 ? " + " + o.ra.docAdj + "% (" + (o.nonqm ? "Non-QM income" : "income") + ")" : "")
         + " = " + o.ra.rate + "% assumption";
       set('[data-ho="ratefactors"]', rf);
@@ -564,75 +564,9 @@
       investment: "Investment / DSCR", second_home: "Second home", unknown: "Not yet specified" })[t] || t;
   }
 
+  // This embedded studio has a local CTA and no separate study-page link.
   function updateContinue() {
-    var a = $("[data-ho-continue]"); if (!a) return;
-    read();
-    var ll = loanAndLtv();
-    var confirmedReal = S.confirmed && !S.isExample;
-    var status = confirmedReal ? "resolved" : (S.isExample ? "example" : (S.locStatus === "ambiguous" ? "ambiguous" : "unresolved"));
-
-    var q = new URLSearchParams();
-    q.set("scenario_type", S.scenarioType);
-    q.set("property_location_status", status);
-    if (S.query && !S.isExample) q.set("property_query", S.query);
-    q.set("units", String(S.units));
-    q.set("occ", occFor(S.scenarioType).toLowerCase());
-    q.set("estimated_property_value", String(S.value));
-    if (S.scenarioType === "purchase" || S.scenarioType === "second_home") {
-      q.set("purchase_price", String(S.value));
-      q.set("downpct", String(S.downPct));
-    }
-    if (isRefi()) q.set("current_payoff", String(S.payoff));
-    if (S.scenarioType === "cash_out") q.set("cash_out_requested", String(S.cashOut));
-    q.set("estimated_loan_amount", String(ll.loan));
-    if (ll.ltv != null && isFinite(ll.ltv)) q.set("ltv", String(Math.round(ll.ltv * 1000) / 1000));
-    q.set("price", String(S.value)); // back-compat with the studio prefill
-    // Payment mode + rate assumption + payment previews (Phase 4).
-    var occ2 = occFor(S.scenarioType);
-    var pp = KW.paymentPreview ? KW.paymentPreview({ loan: ll.loan, scenario_type: S.scenarioType, occupancy: occ2 === "Investment" ? "Investment property" : (occ2 === "Second home" ? "Second home" : "Primary"), payment_mode: S.paymentMode === "io" ? "interest-only" : "pi", creditScore: S.creditScore, docType: S.docType }) : null;
-    q.set("payment_mode", S.paymentMode === "io" ? "interest_only" : "pi");
-    q.set("credit_score", String(S.creditScore));
-    q.set("income_doc_type", S.docType);
-    q.set("co_borrower", S.coBorrower ? "yes" : "no");
-    if (S.coBorrower) { q.set("co_income", String(S.coIncome)); q.set("co_income_doc_type", S.coDocType); }
-    var combinedLeadIncome = S.annualIncome + (S.coBorrower && S.coIncome > 0 ? S.coIncome : 0);
-    if (combinedLeadIncome > 0) {
-      q.set("annual_income", String(S.annualIncome));
-      if (S.coBorrower) q.set("combined_income", String(combinedLeadIncome));
-      if (KW.qualifyingLoan && pp) q.set("qualifying_loan_estimate", String(KW.qualifyingLoan({ annualIncome: combinedLeadIncome, ratePct: pp.rate, termYears: 30, pathKey: pp.rateKey }).maxLoan));
-    }
-    if (ll.ltv != null && isFinite(ll.ltv) && KW.monthlyMI) q.set("mortgage_insurance_monthly", String(Math.round(KW.monthlyMI(ll.loan, ll.ltv * 100, S.creditScore))));
-    if (pp) {
-      q.set("rate_assumption", String(pp.rate));
-      q.set("estimated_pi_payment", String(Math.round(pp.pi)));
-      q.set("estimated_interest_only_payment", String(Math.round(pp.interestOnly)));
-      q.set("interest_only_difference", String(Math.round(pp.difference)));
-    }
-
-    if (confirmedReal) {
-      // Only a CONFIRMED real property county is carried into the Studio.
-      if (S.state) q.set("state", S.state);
-      if (S.county) q.set("county", S.county);
-      if (S.county_fips) q.set("county_fips", S.county_fips);
-      a.removeAttribute("data-needs-loc");
-      a.textContent = "Scenario Engine Preview (internal)";
-    } else {
-      // No confirmed property (example / unresolved / ambiguous): never pass a
-      // default county. Flag the Studio to open at property-location confirmation.
-      q.set("needs_property_location", "true");
-      // Carry ambiguous candidates so the Studio can offer the same choices.
-      if (status === "ambiguous" && S.possibleMatches && S.possibleMatches.length) {
-        try {
-          q.set("possible_matches", JSON.stringify(S.possibleMatches.map(function (m) {
-            return { state_abbr: m.state_abbr, county_name: m.county_name, county_fips: m.county_fips };
-          })));
-        } catch (e) {}
-      }
-      a.setAttribute("data-needs-loc", "yes");
-      a.textContent = "Scenario Engine Preview (internal)";
-    }
-    a.setAttribute("href", "scenario-studio.html?" + q.toString());
-    renderCta(confirmedReal);
+    renderCta(S.confirmed && !S.isExample);
   }
 
   /* ---------- conversion CTA: state-gated lender application (CA/FL) ---------- */
@@ -641,7 +575,12 @@
     var supported = confirmedReal && comp && comp.isSupportedState && comp.isSupportedState(S.state);
     var appCta = $("[data-cta-app]"), helper = $("[data-cta-helper]"), stateBlock = $("[data-cta-state]"), prompt = $("[data-cta-prompt]");
     show(appCta, false); show(helper, false); show(stateBlock, false); show(prompt, false);
-    if (supported) {
+    var route = confirmedReal && comp && comp.reviewRoute && comp.reviewRoute(S.state, S.scenarioType === "investment");
+    if (route && appCta) {
+      appCta.setAttribute("href", route.url);
+      appCta.textContent = route.label;
+      show(appCta, true);
+    } else if (supported) {
       if (appCta) {
         appCta.setAttribute("href", (comp.applicationUrl && comp.applicationUrl()) || (comp.config && comp.config.application_portal_url) || "#");
         appCta.textContent = "Continue to Secure Lender Application →";
@@ -650,7 +589,7 @@
     } else if (confirmedReal) {
       // Confirmed county in a state we don't route applications for yet.
       var t = $("[data-cta-state] .state-block__title");
-      if (t) t.textContent = "Licensed review is not available for this property state yet.";
+      if (t) t.textContent = "Home mortgage review is unavailable for this property state.";
       show(stateBlock, true);
     } else {
       show(prompt, true);

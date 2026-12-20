@@ -45,11 +45,11 @@
   storeAttribution();
 
   /* ------------------------------------------------------------------------
-     Reliable delivery + partial-lead capture engine.
+     Reliable delivery after an explicit submission.
      Netlify only stores fields declared in a registered form's static HTML —
      the schema twins built by tools/install_wccm_ads_readiness.py and the
      static form in tools/install_early_845k_readiness.py — so every field
-     referenced below (submission_id, the partial-lead fields) must also be
+     referenced below (submission_id and the user-submitted fields) must also be
      declared there or Netlify silently drops it.
      Written in ES5 and feature-detected throughout: paid mobile traffic
      includes iPhone/Safari, and this must not throw on an older engine. */
@@ -61,9 +61,6 @@
   var SUBMIT_TIMEOUT_MS=12000;
   var INFLIGHT_BEACON_MS=3000;
   var activeSubmits={};
-  var partialCapableEntries=[];
-  var EXCLUDE_PARTIAL_NAMES={'mortgage-partner-inquiry':1,'sms-optin':1,'lead-details':1};
-
   function makeId(){
     return 'wccm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
   }
@@ -251,113 +248,6 @@
     });
   }
 
-  function plausibleEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v||'').trim());}
-  function plausiblePhone(v){return ((v||'').replace(/\D/g,'')).length>=10;}
-  function stateContext(){
-    var explicit=param('state').toUpperCase();
-    if(explicit==='FL'||explicit==='CA')return explicit;
-    var path=(window.location.pathname||'').replace(/\.html$/,'').replace(/\/$/,'');
-    if(path==='/florida'||path==='/florida-bank-statement-loans'||path==='/florida-dscr-loans'||path==='/florida-condo-financing'||path==='/boca-raton-mortgage-loans'||path==='/miami-dscr-foreign-national-loans')return 'FL';
-    return 'CA';
-  }
-  function labelTextFor(form,el){
-    if(el.id){
-      var labels=form.querySelectorAll('label[for]');
-      for(var i=0;i<labels.length;i++){if(labels[i].htmlFor===el.id)return labels[i].textContent.replace(/\s+/g,' ').trim();}
-    }
-    var wrap=el.closest?el.closest('.field'):null;
-    if(wrap){var l2=wrap.querySelector('label');if(l2)return l2.textContent.replace(/\s+/g,' ').trim();}
-    return '';
-  }
-  /* Builds one partial-lead payload from the form's CURRENT field values.
-     Read live at hide/pagehide time rather than from cached "did they type"
-     flags — iOS autofill and some native pickers fill a field without firing
-     an `input` event, so a listener-only approach misses those visitors. */
-  function buildPartialPayload(form,reason){
-    var emailEl=form.querySelector('input[type="email"]');
-    var phoneEl=form.querySelector('input[type="tel"]');
-    var emailVal=emailEl?emailEl.value.trim():'';
-    var phoneVal=phoneEl?phoneEl.value.trim():'';
-    if(!plausibleEmail(emailVal)&&!plausiblePhone(phoneVal))return null;
-    var fullNameEl=form.querySelector('[name="full_name"],[name="name"]');
-    var firstEl=form.querySelector('[name="first_name"],[name="fn"]');
-    var lastEl=form.querySelector('[name="last_name"],[name="ln"]');
-    var firstVal=firstEl?firstEl.value.trim():(fullNameEl?(fullNameEl.value.trim().split(/\s+/)[0]||''):'');
-    var lastVal=lastEl?lastEl.value.trim():(fullNameEl?fullNameEl.value.trim().split(/\s+/).slice(1).join(' '):'');
-    var nameVal=fullNameEl?fullNameEl.value.trim():(firstVal+' '+lastVal).replace(/\s+/g,' ').trim();
-    var excluded=[emailEl,phoneEl,fullNameEl,firstEl,lastEl].filter(function(el){return !!el;});
-    var programEl=form.querySelector('[name="program_interest"]');
-    var skipNames={company:1,wccm_hp:1,'form-name':1,submission_id:1,utm_source:1,utm_medium:1,utm_campaign:1,utm_term:1,
-      utm_content:1,gclid:1,gbraid:1,wbraid:1,landing_page:1,conversion_page:1,source_path:1,referrer:1,program_interest:1};
-    var detailParts=[];
-    var visible=form.querySelectorAll('input:not([type="hidden"]):not(.hp),select,textarea');
-    for(var i=0;i<visible.length;i++){
-      var el=visible[i];
-      if(excluded.indexOf(el)>=0)continue;
-      if(el.name&&skipNames[el.name])continue;
-      if((el.type==='radio'||el.type==='checkbox')&&!el.checked)continue;
-      var v=(el.value||'').toString().trim();
-      if(!v)continue;
-      detailParts.push((labelTextFor(form,el)||el.name||el.id||'field')+': '+v);
-    }
-    var landing,ref;
-    try{landing=sessionStorage.getItem('wccm_landing_page')||window.location.href;}catch(e){landing=window.location.href;}
-    try{ref=sessionStorage.getItem('wccm_referrer')||document.referrer||'direct';}catch(e){ref=document.referrer||'direct';}
-    return {
-      'form-name':'partial-lead',
-      wccm_hp:'',
-      source_form:form.getAttribute('name')||'',
-      page_path:window.location.pathname,
-      state_context:stateContext(),
-      name:nameVal,
-      first_name:firstVal,
-      last_name:lastVal,
-      email:emailVal,
-      phone:phoneVal,
-      program_interest:programEl?programEl.value:'',
-      details:detailParts.join('; '),
-      submission_id:ensureSubmissionId(form),
-      partial_reason:reason||'',
-      status:'PARTIAL - visitor did not submit',
-      sms_consent:'not given - form not submitted',
-      utm_source:attributionValue('utm_source'),
-      utm_medium:attributionValue('utm_medium'),
-      utm_campaign:attributionValue('utm_campaign'),
-      utm_term:attributionValue('utm_term'),
-      utm_content:attributionValue('utm_content'),
-      gclid:attributionValue('gclid'),
-      gbraid:attributionValue('gbraid'),
-      wbraid:attributionValue('wbraid'),
-      fbclid:attributionValue('fbclid'),
-      landing_page:landing,
-      referrer:ref
-    };
-  }
-  function sendEncoded(body){
-    if(navigator.sendBeacon){
-      var ok=false;
-      try{ok=navigator.sendBeacon('/',new Blob([body],{type:'application/x-www-form-urlencoded'}));}catch(e){}
-      if(ok)return;
-    }
-    try{fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body,keepalive:true}).catch(function(){});}catch(e){}
-  }
-  function maybeSendPartial(entry,reason){
-    var form=entry.form;
-    if(form.dataset.submitted==='true')return;
-    // A real attempt is already in flight for this form; its own sendBeacon
-    // fallback (see beaconInflightSubmits) already carries the full payload,
-    // so skip the redundant partial-lead record while it is pending.
-    if(form.dataset.submitting==='true')return;
-    if(entry.count>=3)return;
-    var payload=buildPartialPayload(form,reason);
-    if(!payload)return;
-    var sig=payload.email+'|'+payload.phone+'|'+payload.name+'|'+payload.details;
-    if(sig===entry.lastSig)return;
-    entry.count+=1;
-    entry.lastSig=sig;
-    sendEncoded(encodePairs(payload));
-  }
-
   /* First in-content CTA that points at /apply. The header button and explicit
      "Get Preapproved" CTAs (data-cta="preapproval") keep their own label and
      destination, so a page's quick-form rewrite never renames them. */
@@ -482,7 +372,7 @@
             <div class="field full"><label for="bs-notes">Anything important about the income or property?</label><textarea id="bs-notes" name="message" placeholder="For example: business type, approximate monthly deposits, purchase timing, or property type."></textarea></div>\
           </div>\
           <div style="margin-top:20px"><button class="btn btn-blue btn-lg" type="submit">Request Bank Statement Review</button></div>\
-          <p class="form-note">This is not a loan application, approval, rate quote, or commitment to lend. Programs and eligibility are subject to borrower, property, documentation, lender, licensing, and underwriting review. West Coast Capital Mortgage · NMLS #2817729 · CA DRE Corporation License #02440065 · Equal Housing Opportunity.</p>\
+          <p class="form-note">This is not a loan application, approval, rate quote, or commitment to lend. Programs and eligibility are subject to borrower, property, documentation, lender, licensing, and underwriting review. West Coast Capital Mortgage Inc. · NMLS #2817729 · CA DRE Corporation License #02440065 · Equal Housing Opportunity.</p>\
         </form>\
       </div>';
     faq.parentNode.insertBefore(section,faq);
@@ -522,7 +412,9 @@
       lead:'Share the basics and a licensed mortgage professional will review your scenario before discussing any program, pricing, or qualification.',
       button:'Request a Mortgage Review',
       fields:[
-        {name:'goal',label:'What do you need?',options:['Buy a home','Refinance','Cash-out refinance','Investment property','Not sure yet']},
+        {name:'property_state',label:'Property state',required:'Choose the property state.',options:['','Florida','Texas','California']},
+        {name:'goal',label:'What do you need?',options:['Buy a home','Refinance','Cash-out refinance','Home equity / HELOC','Not sure yet']},
+        {name:'occupancy',label:'How will you use the property?',options:['Not sure yet','Primary home','Second home','Rental property']},
         CITY_FIELD,AMOUNT_FIELD,
         {name:'timeline',label:'Timeline',options:['As soon as possible','1-3 months','3-6 months','Just researching']}
       ].concat(CONTACT_FIELDS,[notesField('For example: property type, employment, or what you are trying to solve.')])
@@ -673,15 +565,15 @@
   }
   QUICK_LEAD_FORMS['/investor-loans']=investorForm('Investor Loans','Investor deal review','Get terms on your next deal',
     ['Fix & flip','Ground-up','Bridge','Rentals / DSCR','Multifamily'],
-    ['Fix & flip, construction, bridge and rental loans','Properties in many states across the U.S.','Written terms before you pay for an appraisal'],
+    ['Fix & flip, construction, bridge and rental loans','Business-purpose project review in all 50 states','Terms depend on location, project and lender'],
     INV_EXPERIENCE,[INV_CITY,invMoney('purchase_price','Purchase price ($)'),QUICK_AMOUNT,INV_CREDIT,QUICK_EMAIL]);
   QUICK_LEAD_FORMS['/hard-money-loans']=investorForm('Investor Loans','Hard money deal review','Get terms on your next deal',
     ['Fix & flip','Ground-up','Bridge','Rentals / DSCR','Multifamily'],
-    ['Fix & flip, bridge and construction loans','Statewide in California and in many other states','Written terms before you pay for an appraisal'],
+    ['Fix & flip, bridge and construction loans','We review investment projects in all 50 states','Terms depend on location, project and lender'],
     INV_EXPERIENCE,[INV_CITY,invMoney('purchase_price','Purchase price ($)'),QUICK_AMOUNT,INV_CREDIT,QUICK_EMAIL]);
   QUICK_LEAD_FORMS['/hard-money-loans-los-angeles']=investorForm('Investor Loans','Hard money deal review','Get terms on your next deal',
     ['Fix & flip','Ground-up','Bridge','Rentals / DSCR','Multifamily'],
-    ['Fix & flip, bridge and construction loans','Across Los Angeles County and the San Fernando Valley','Written terms before you pay for an appraisal'],
+    ['Fix & flip, bridge and construction loans','Across Los Angeles County and the San Fernando Valley','Terms depend on location, project and lender'],
     INV_EXPERIENCE,[INV_CITY,invMoney('purchase_price','Purchase price ($)'),QUICK_AMOUNT,INV_CREDIT,QUICK_EMAIL]);
   QUICK_LEAD_FORMS['/fix-and-flip-loans']=investorForm('Fix & Flip','Fix and flip review','Get terms on your next flip',
     ['Buy & renovate','Refinance a project','Several properties'],
@@ -743,7 +635,7 @@
       spec.options.forEach(function(text){
         var option=document.createElement('option');
         option.value=text;
-        option.textContent=text;
+        option.textContent=text||(spec.name==='property_state'?'Select a state':'');
         control.appendChild(option);
       });
     }else if(spec.textarea){
@@ -893,16 +785,25 @@
     contactSpecs.forEach(function(spec){
       contact.appendChild(buildLeadField(spec.name==='email'?Object.assign({},spec,{full:true}):spec,config.id));
     });
+    if(config.formName==='investor-lead'||config.formName==='dscr-lead'){
+      var stateNames='Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming'.split('|');
+      contact.insertBefore(buildLeadField({name:'property_state',label:'Property state',required:'Choose the property state.',options:[''].concat(stateNames),full:true},config.id),contact.firstChild);
+      step1.appendChild(quickText('p','ql-note','For business-purpose investments only. We review projects in all 50 states. Availability varies by lender, property location and experience.'));
+    }else if(floridaLanding && config.formName==='mortgage-lead'){
+      var flState=document.createElement('input');
+      flState.type='hidden';flState.name='property_state';flState.value='Florida';
+      step1.appendChild(flState);
+    }
     step1.appendChild(contact);
     step1.appendChild(quickSubmit('Request a Call'));
     step1.appendChild(quickText('p','ql-note','No application and no credit check at this step.'));
     var talk=quickText('p','ql-note ql-talk','Prefer to talk? ');
-    var talkLink=quickText('a','','Call 310-654-1577');
-    talkLink.href='tel:3106541577';
+    var talkLink=quickText('a','','Call (310) 686-5053');
+    talkLink.href='tel:3106865053';
     talk.appendChild(talkLink);
     step1.appendChild(talk);
-    var legal='Not a commitment to lend. West Coast Capital Mortgage · NMLS #2817729 · CA DRE #02440065 · Equal Housing Opportunity.';
-    if(config.formName==='bank-statement-lead')legal='Not a commitment to lend. West Coast Capital Mortgage · 150 E Olive Ave, Unit 112, Burbank, CA 91502 · NMLS #2817729 · CA DRE #02440065 · Equal Housing Opportunity.';
+    var legal='Not a commitment to lend. West Coast Capital Mortgage Inc. · NMLS #2817729 · CA DRE #02440065 · Equal Housing Opportunity.';
+    if(config.formName==='bank-statement-lead')legal='Not a commitment to lend. West Coast Capital Mortgage Inc. · 150 E Olive Ave, Unit 112, Burbank, CA 91502 · NMLS #2817729 · CA DRE #02440065 · Equal Housing Opportunity.';
     step1.appendChild(quickText('p','ql-legal',legal));
 
     /* Step 2 — optional details, linked to the step-1 submission */
@@ -945,8 +846,8 @@
     var doneText=quickText('p','ql-done-text','A licensed mortgage professional will call you back.');
     done.appendChild(doneText);
     done.appendChild(quickText('p','ql-note','Prefer to talk now?'));
-    var call=quickText('a','btn btn-outline ql-call','Call 310-654-1577');
-    call.href='tel:3106541577';
+    var call=quickText('a','btn btn-outline ql-call','Call (310) 686-5053');
+    call.href='tel:3106865053';
     done.appendChild(call);
 
     var card=document.createElement('div');
@@ -1063,6 +964,11 @@
       grid.appendChild(buildLeadField(spec,config.id));
     });
 
+    if(path==='/'){
+      var stateChoice=form.querySelector('[name="property_state"]');
+      var selected={FL:'Florida',TX:'Texas',CA:'California'}[param('state').toUpperCase()];
+      if(stateChoice&&selected)stateChoice.value=selected;
+    }
     wrap.appendChild(head);
     wrap.appendChild(form);
     section.appendChild(wrap);
@@ -1154,9 +1060,9 @@
 
     var call=document.createElement('a');
     call.className='mab-call';
-    call.setAttribute('href','tel:3106541577');
+    call.setAttribute('href','tel:3106865053');
     call.setAttribute('data-mab','call');
-    call.textContent='Call 310-654-1577';
+    call.textContent='Call (310) 686-5053';
 
     var cta=document.createElement('a');
     cta.className='mab-cta';
@@ -1374,10 +1280,6 @@
     }
 
     var formName=f.getAttribute('name')||'';
-    if(!EXCLUDE_PARTIAL_NAMES[formName]){
-      partialCapableEntries.push({form:f,count:0,lastSig:''});
-    }
-
     f.addEventListener('submit',function(e){
       e.preventDefault();
       if(f.hasAttribute('data-validate')&&!validateForm(f))return;
@@ -1418,32 +1320,30 @@
           if(btn)btn.disabled=false;
           setStatus(f,'');
           if(submitError){
-            submitError.textContent='Your request was not sent. Please try again or call us at 310-654-1577.';
+            submitError.textContent='Your request was not sent. Please try again or call us at (310) 686-5053.';
             submitError.hidden=false;
             submitError.scrollIntoView({behavior:'smooth',block:'center'});
           }else{
-            alert('Your request was not sent. Please try again or call us at 310-654-1577.');
+            alert('Your request was not sent. Please try again or call us at (310) 686-5053.');
           }
         }
       });
     });
   });
 
-  /* Resend / partial-capture triggers. `pagehide` and `visibilitychange` are
+  /* Resend explicit submissions only. `pagehide` and `visibilitychange` are
      both wired because neither fires reliably alone across iOS Safari, tab
      close, and app-switch; `pageshow` with `persisted` catches a bfcache
      restore, which resumes the page without re-running this script. */
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden'||document.hidden){
       beaconInflightSubmits();
-      partialCapableEntries.forEach(function(entry){maybeSendPartial(entry,'visibilitychange');});
     }else{
       tryResendAll();
     }
   });
   window.addEventListener('pagehide',function(){
     beaconInflightSubmits();
-    partialCapableEntries.forEach(function(entry){maybeSendPartial(entry,'pagehide');});
   });
   window.addEventListener('pageshow',function(e){
     if(e.persisted)tryResendAll();
@@ -1497,28 +1397,6 @@
     });
     calc();
   }
-
-  /* Sample rate boards (homepage snapshot + Today's Rates page) — read assets/rates.json */
-  document.querySelectorAll('.rate-board[data-src]').forEach(function(rb){
-    var lim=parseInt(rb.getAttribute('data-limit')||'0',10);
-    var more=rb.getAttribute('data-more');
-    fetch(rb.getAttribute('data-src'),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
-      if(!d||!d.products||!d.products.length){throw 0;}
-      var list=(lim>0)?d.products.slice(0,lim):d.products;
-      var rows=list.map(function(p){
-        var rate=(typeof p.rate==='number')?(p.rate.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+'%'):p.rate;
-        var tr=(window.I18N&&window.I18N.t)?window.I18N.t:function(s){return s;};
-        return '<div class="rate-row"><span class="rate-name">'+tr(p.name)+'</span><span class="rate-val">'+rate+'</span></div>';
-      }).join('');
-      var html='<div class="rate-table">'+rows+'</div>';
-      var tr2=(window.I18N&&window.I18N.t)?window.I18N.t:function(s){return s;};
-      if(d.effective) html+='<p class="rate-effective">'+tr2('Effective')+' '+d.effective+'</p>';
-      if(more) html+='<p style="margin-top:10px"><a href="'+more+'" style="color:var(--blue);font-weight:600">'+tr2('See all rates →')+'</a></p>';
-      rb.innerHTML=html;
-    }).catch(function(){
-      rb.innerHTML='<p class="muted">Current sample rates are updated regularly. <a href="contact.html" style="color:var(--blue);font-weight:600">Request today’s rate quote →</a></p>';
-    });
-  });
 
   /* Year stamp */
   document.querySelectorAll('.year').forEach(function(el){el.textContent=new Date().getFullYear();});

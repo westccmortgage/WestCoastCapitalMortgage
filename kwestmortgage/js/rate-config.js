@@ -26,11 +26,11 @@
       va: 6.16
     },
     /* Credit-score rate ADD-ONS (educational, LLPA-style). Added on top of the
-       path assumption. 740+ is the strong-pricing tier — you do NOT need 780.
+       path assumption. Illustrative tiers only, not a pricing matrix.
        Ordered by minimum score; first match wins. */
     score_adjustments: [
       { min: 760, add: 0.00, tier: "Excellent (760+)" },
-      { min: 740, add: 0.00, tier: "Strong (740–759) — already great for pricing" },
+      { min: 740, add: 0.00, tier: "Illustrative tier (740–759)" },
       { min: 720, add: 0.25, tier: "Good (720–739)" },
       { min: 700, add: 0.50, tier: "Fair (700–719)" },
       { min: 680, add: 0.875, tier: "Below par (680–699)" },
@@ -59,11 +59,11 @@
       { min: 0,   mult: 1.80 }
     ],
     /* Income documentation type → rate ADD-ON (educational). W-2 / full-doc is
-       the baseline; bank-statement and 1099 are Non-QM and price higher. */
+       the baseline; alternate-documentation options model illustrative Non-QM scenarios. */
     doc_type_adjustments: [
       { key: "w2",             add: 0.00,  label: "W-2 (full documentation)",      nonqm: false },
       { key: "self_employed",  add: 0.125, label: "Self-employed (tax returns)",   nonqm: false },
-      { key: "ten99",          add: 0.75,  label: "1099 (Non-QM)",                 nonqm: true },
+      { key: "ten99",          add: 0.75,  label: "1099 only (Non-QM example)",                 nonqm: true },
       { key: "bank_statement", add: 0.90,  label: "Bank statements (Non-QM)",      nonqm: true }
     ],
     /* Affordability (educational, DTI-based). max_dti = share of gross monthly

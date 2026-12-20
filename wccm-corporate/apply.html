@@ -290,11 +290,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
   <div class="wrap page-hero-inner">
     <div class="crumbs"><a href="index.html">Home</a> &nbsp;/&nbsp; Get Preapproved</div>
-    <h1>Get Preapproved</h1>
+    <h1>Request a preapproval call</h1>
     <p class="lead">Leave your name, phone and email. A licensed loan officer will contact you to start your preapproval.</p>
   </div>
 </section>
 <section id="apply-form" class="bg-light"><div class="wrap" style="max-width:640px">
+  <p class="form-note">For a business-purpose project, <a href="https://westcoastcapitalinvestment.com/">request an investment review in any of the 50 states</a>.</p>
   <div class="section-head center"><span class="eyebrow">Quick start</span><h2>Start with a quick call</h2><p class="lead">No credit pull at this step.</p></div>
 <form class="form" data-ack data-validate name="apply" netlify netlify-honeypot="wccm_hp" novalidate>
   <input type="hidden" name="form-name" value="apply">
@@ -319,9 +320,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="form-error-summary" role="alert" aria-live="assertive" hidden></div>
   <div class="form-ok" role="status" aria-live="polite" hidden>Thank you! A licensed loan officer will contact you shortly to start your preapproval.</div>
   <div class="form-grid">
-    <div class="field full"><label for="fn">Your name</label><input id="fn" name="fn" autocomplete="name" required></div>
-    <div class="field"><label for="ph">Phone</label><input id="ph" type="tel" name="ph" autocomplete="tel" required></div>
-    <div class="field"><label for="em">Email</label><input id="em" type="email" name="em" autocomplete="email" required></div>
+    <div class="field full"><label for="request-state">Property state</label><select id="request-state" name="property_state" required data-error-required="Choose the property state."><option value="">Select a state</option><option value="Florida">Florida</option><option value="Texas">Texas</option><option value="California">California</option></select></div>
+    <div class="field full"><label for="fn">Your name</label><input id="fn" name="full_name" autocomplete="name" required></div>
+    <div class="field"><label for="ph">Phone</label><input id="ph" type="tel" name="phone" autocomplete="tel" required></div>
+    <div class="field"><label for="em">Email</label><input id="em" type="email" name="email" autocomplete="email" required></div>
   </div>
   <div style="margin-top:20px"><button class="btn btn-blue btn-lg" type="submit" style="width:100%">Call Me Back</button></div>
   <p class="form-note">This is not a loan application, approval, rate quote, or commitment to lend. West Coast Capital Mortgage &middot; NMLS #2817729 &middot; Equal Housing Opportunity.</p>
