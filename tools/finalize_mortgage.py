@@ -48,6 +48,8 @@ for page in ROOT.rglob('*.html'):
     original = html
     html = html.replace("styles.css?v=20261220-state-routing", "styles.css?v=20261220-visible-guides")
     html = PATTERN.sub('',html)
+    if page.name == 'texas.html' and 'mortgage-company-complaint-recovery-fund-notice/' not in html:
+        html = html.replace('<p><strong>CONSUMERS WISHING', '<p><a href="https://www.sml.texas.gov/download/mortgage-company-complaint-recovery-fund-notice/" style="text-decoration:underline">Texas Department of Savings and Mortgage Lending · Official consumer complaint notice</a></p>\n    <p><strong>CONSUMERS WISHING', 1)
     if page.stem in CHECKLISTS:
         html = re.sub(r'^ *<div class="grid grid-4"><div class="card center">[^\n]*Best available terms across our wholesale lenders, September 2026[^\n]*</p> *$',
                       '<div class="card"><h2>What to review</h2><p>'+CHECKLISTS[page.stem]+'</p></div>',html,flags=re.M)
