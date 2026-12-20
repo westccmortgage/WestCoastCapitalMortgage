@@ -22,7 +22,7 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
   window.__wccmAdsLeadCursor=0;
   window.__wccmAdsLeadSentIds=window.__wccmAdsLeadSentIds||{};
   var safePagePath=function(){
-    var path=window.location.pathname||'/';
+    var path=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
     return (path.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(path))?path:'/';
   };
   var scan=function(){
@@ -78,7 +78,7 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
           (isFlorida?floridaPrefix:'')+baseProgram:'Other Mortgage Inquiry';
         var rawForm=typeof item.form_name==='string'?item.form_name:'';
         var safeForm=(rawForm.length>0&&rawForm.length<=64&&new RegExp('^[a-z0-9-]+$').test(rawForm))?rawForm:'lead_form';
-        var rawPath=window.location.pathname||'/';
+        var rawPath=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
         var safePath=(rawPath.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(rawPath))?rawPath:'/';
         window.gtag('event','generate_lead',{
           'send_to':'G-GB57YWMKBH',
@@ -214,7 +214,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208-mobile-perf">
+<link rel="stylesheet" href="styles.css?v=20261220-state-routing">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="West Coast Capital Mortgage">
 <meta property="og:title" content="Boca Raton & Palm Beach County Mortgage Loans | West Coast Capital Mortgage">
@@ -323,6 +323,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <footer class="site-footer"><div class="wrap"><div class="footer-grid"><div class="footer-brand"><div class="l1">WEST COAST CAPITAL</div><div class="l2">MORTGAGE</div><p style="color:#aab2bd;font-size:.9rem">Mortgage guidance for buying, refinancing and real estate investing.</p><p class="footer-contact"><b>Office:</b> <a href="tel:3106541577">(310) 654-1577</a><br><b>Address:</b> 150 E Olive Ave, Unit 112, Burbank, CA 91502</p></div><div><h4>Florida</h4><a href="florida.html">Florida Mortgage</a><a href="florida-condo-financing.html">Condo Financing</a><a href="foreign-national-loans.html">Foreign National</a><a href="florida-dscr-loans.html">DSCR</a></div><div><h4>Programs</h4><a href="florida-jumbo-loans.html">Jumbo</a><a href="florida-bank-statement-loans.html">Bank Statement</a><a href="non-qm-loans.html">Non-QM</a><a href="mortgage-second-opinion.html">Second Opinion</a></div><div><h4>Company</h4><a href="about.html">About Us</a><a href="contact.html">Contact</a><a href="privacy-policy.html">Privacy</a><a href="terms.html">Terms</a><a href="/leave-a-review">Leave a Google Review</a></div></div><div class="footer-bottom"><p>West Coast Capital Mortgage &nbsp;|&nbsp; NMLS #2817729 &nbsp;|&nbsp; CA DRE Corporation License #02440065</p><p>Loan programs are subject to borrower and property eligibility, lender guidelines and change without notice. This page is informational and is not a commitment to lend or an offer of specific credit terms.</p></div></div><p class="wccm-license-line">Anatoliy Kanevsky &mdash; NMLS #2775380 &middot; CA Broker DRE #01385024 &middot; Equal Housing Opportunity &middot; <a href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/2817729" target="_blank" rel="noopener noreferrer">NMLS Consumer Access</a></p>
 </footer>
-<script defer src="script.js?v=20261208-mobile-perf"></script>
+<script defer src="script.js?v=20261220-state-routing"></script>
 </body>
 </html>

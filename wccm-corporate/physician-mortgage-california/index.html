@@ -22,7 +22,7 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
   window.__wccmAdsLeadCursor=0;
   window.__wccmAdsLeadSentIds=window.__wccmAdsLeadSentIds||{};
   var safePagePath=function(){
-    var path=window.location.pathname||'/';
+    var path=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
     return (path.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(path))?path:'/';
   };
   var scan=function(){
@@ -78,7 +78,7 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
           (isFlorida?floridaPrefix:'')+baseProgram:'Other Mortgage Inquiry';
         var rawForm=typeof item.form_name==='string'?item.form_name:'';
         var safeForm=(rawForm.length>0&&rawForm.length<=64&&new RegExp('^[a-z0-9-]+$').test(rawForm))?rawForm:'lead_form';
-        var rawPath=window.location.pathname||'/';
+        var rawPath=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
         var safePath=(rawPath.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(rawPath))?rawPath:'/';
         window.gtag('event','generate_lead',{
           'send_to':'G-GB57YWMKBH',
@@ -213,7 +213,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=20261208-mobile-perf">
+<link rel="stylesheet" href="/styles.css?v=20261220-state-routing">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="West Coast Capital Mortgage">
 <meta property="og:title" content="Physician Mortgage California | Doctor Home Loan Options">
@@ -339,6 +339,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </main>
 <footer class="site-footer"><div class="wrap"><div class="footer-grid"><div class="footer-brand"><div class="l1">WEST COAST CAPITAL</div><div class="l2">MORTGAGE</div><p class="footer-contact"><b>Office:</b> <a href="tel:3106541577">310-654-1577</a><br>150 E Olive Ave, Unit 112, Burbank, CA 91502</p></div><div><h4>Licensing</h4><p>West Coast Capital Mortgage<br>Company NMLS #2817729<br>CA DRE Corporation License #02440065</p><p>Anatoliy Kanevsky<br>NMLS #2775380<br>CA Broker DRE #01385024</p></div></div><div class="footer-bottom"><p>Equal Housing Opportunity. Educational information only. Program availability and terms are subject to current lender guidelines, borrower qualification, property eligibility and underwriting approval. This page is not a commitment to lend or a rate quote.</p><p>© 2026 West Coast Capital Mortgage</p></div></div><p class="wccm-license-line"><a href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/2817729" target="_blank" rel="noopener noreferrer">NMLS Consumer Access</a></p>
 </footer>
-<script defer src="/script.js?v=20261208-mobile-perf" defer></script>
+<script defer src="/script.js?v=20261220-state-routing" defer></script>
 </body>
 </html>

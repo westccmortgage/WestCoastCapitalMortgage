@@ -22,7 +22,7 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
   window.__wccmAdsLeadCursor=0;
   window.__wccmAdsLeadSentIds=window.__wccmAdsLeadSentIds||{};
   var safePagePath=function(){
-    var path=window.location.pathname||'/';
+    var path=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
     return (path.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(path))?path:'/';
   };
   var scan=function(){
@@ -78,7 +78,7 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};
           (isFlorida?floridaPrefix:'')+baseProgram:'Other Mortgage Inquiry';
         var rawForm=typeof item.form_name==='string'?item.form_name:'';
         var safeForm=(rawForm.length>0&&rawForm.length<=64&&new RegExp('^[a-z0-9-]+$').test(rawForm))?rawForm:'lead_form';
-        var rawPath=window.location.pathname||'/';
+        var rawPath=(window.location.pathname||'/').replace(/[/]index[.]html$/i,'/').replace(/[.]html$/i,'');
         var safePath=(rawPath.length<=160&&new RegExp('^[/a-z0-9-]+$','i').test(rawPath))?rawPath:'/';
         window.gtag('event','generate_lead',{
           'send_to':'G-GB57YWMKBH',
@@ -210,7 +210,7 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208-mobile-perf">
+<link rel="stylesheet" href="styles.css?v=20261220-state-routing">
 <link rel="canonical" href="https://westcoastcapitalmortgage.com/partner-with-us">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
@@ -348,6 +348,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <footer class="site-footer partner-footer"><div class="wrap"><div class="footer-bottom"><div class="row"><span>West Coast Capital Mortgage &bull; NMLS #2817729</span><span class="eho"><img src="/assets/equal-housing.svg" alt="Equal Housing Opportunity" style="height:28px;vertical-align:middle;margin-right:7px;opacity:.92"> Equal Housing Opportunity</span></div><p>Partnership opportunities are evaluated individually. Nothing on this page is an offer of employment or a guarantee of compensation.</p><p>&copy; <span class="year"></span> West Coast Capital Mortgage. All rights reserved.</p></div></div><p class="wccm-license-line">CA DRE Corporation License #02440065 &middot; Anatoliy Kanevsky &mdash; NMLS #2775380 &middot; CA Broker DRE #01385024 &middot; <a href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/2817729" target="_blank" rel="noopener noreferrer">NMLS Consumer Access</a></p>
 </footer>
-<script defer src="script.js?v=20261208-mobile-perf"></script>
+<script defer src="script.js?v=20261220-state-routing"></script>
 </body>
 </html>
