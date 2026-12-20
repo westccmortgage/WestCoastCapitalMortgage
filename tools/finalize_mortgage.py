@@ -46,6 +46,7 @@ PATTERN = re.compile(r'<form\b[^>]*\bname="partial-lead"[^>]*>.*?</form>', re.S 
 for page in ROOT.rglob('*.html'):
     html = page.read_text(encoding='utf-8')
     original = html
+    html = html.replace("styles.css?v=20261220-state-routing", "styles.css?v=20261220-visible-guides")
     html = PATTERN.sub('',html)
     if page.stem in CHECKLISTS:
         html = re.sub(r'^ *<div class="grid grid-4"><div class="card center">[^\n]*Best available terms across our wholesale lenders, September 2026[^\n]*</p> *$',

@@ -72,7 +72,12 @@ class VisibilityTest(unittest.TestCase):
         # The homepage keeps its short funnel, but the Florida page must show
         # its county guides, lending scenarios, FAQ and consumer resources.
         self.assertIn('<body class="florida-mortgage-page">', page)
-        self.assertIn('body:has(.mortgage-compact-hero):not(.florida-mortgage-page) > section', css)
+        self.assertIn('body.mortgage-home > section', css)
+        self.assertNotIn('body:has(.mortgage-compact-hero):not(.florida-mortgage-page) > section',css)
+        self.assertIn('<body class="mortgage-home">', (ROOT/'index.html').read_text())
+        for name in ['texas','florida-dscr-loans','florida-jumbo-loans','mortgage-second-opinion','russian-speaking-mortgage-broker-los-angeles']:
+            self.assertNotIn('class="mortgage-home"',(ROOT/(name+'.html')).read_text())
+        self.assertIn('id="texas-consumer-notice"',(ROOT/'texas.html').read_text())
         self.assertNotIn('body:has(.mortgage-compact-hero) > section:not', css)
         self.assertIn('href="florida-dscr-loans.html"', page)
         self.assertIn('href="/mortgage-second-opinion"', page)

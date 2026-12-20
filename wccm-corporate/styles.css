@@ -146,12 +146,12 @@ section{padding:88px 0}
 .mortgage-about-facts{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:20px}
 .mortgage-about-facts span{color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.12em}
 .mortgage-about-link{display:inline-block;color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.08em;margin-top:20px}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) > section:not(.mortgage-compact-hero):not(.mortgage-funnel):not(.homepage-rating-strip):not(#mortgage-review){display:none}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer{padding:30px 0 22px}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .footer-grid,
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .wccm-legal{display:none}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .footer-bottom{border-top:0;margin-top:0;padding-top:0}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .footer-bottom .row{margin-bottom:10px}
+body.mortgage-home > section:not(.mortgage-compact-hero):not(.mortgage-funnel):not(.homepage-rating-strip):not(#mortgage-review){display:none}
+body.mortgage-home .site-footer{padding:30px 0 22px}
+body.mortgage-home .site-footer .footer-grid,
+body.mortgage-home .site-footer .wccm-legal{display:none}
+body.mortgage-home .site-footer .footer-bottom{border-top:0;margin-top:0;padding-top:0}
+body.mortgage-home .site-footer .footer-bottom .row{margin-bottom:10px}
 /* interior page hero */
 .page-hero{position:relative;overflow:hidden;background:var(--light);border-bottom:1px solid var(--border);padding:78px 0}
 .page-hero .wallpaper-line{color:rgba(12,28,51,.035)}
@@ -913,9 +913,9 @@ h3:has(+ .city-links){font-size:.8rem;font-weight:700;letter-spacing:.14em;text-
 }
 /* Compact-hero pages hid the whole footer (phones and desktop), including NMLS /
    DRE / Equal Housing. Keep the licensing column and the licensing block visible. */
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .footer-grid:has(.footer-disclosure){display:grid;grid-template-columns:1fr}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer .footer-grid:has(.footer-disclosure)>:not(:has(.footer-disclosure)){display:none}
-body:has(.mortgage-compact-hero):not(.florida-mortgage-page) .site-footer div.wccm-legal{display:block}
+body.mortgage-home .site-footer .footer-grid:has(.footer-disclosure){display:grid;grid-template-columns:1fr}
+body.mortgage-home .site-footer .footer-grid:has(.footer-disclosure)>:not(:has(.footer-disclosure)){display:none}
+body.mortgage-home .site-footer div.wccm-legal{display:block}
 /* Tables on phones: show that they scroll, keep the row label visible, and
    let narrow tables fit instead of cutting the numbers. */
 .tscroll{position:relative}
@@ -978,3 +978,5 @@ footer.footer .wccm-license-line{color:var(--gray)}
 .mortgage-compact-hero .state-routes{gap:7px;margin:16px 0}
 .mortgage-compact-hero .state-routes a{flex:1;padding:9px 10px;font-size:.94rem}
 }
+
+#texas-consumer-notice{scroll-margin-top:110px}
