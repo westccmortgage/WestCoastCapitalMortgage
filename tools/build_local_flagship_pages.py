@@ -325,7 +325,7 @@ def schema_blocks(m: dict) -> str:
 def faq_items(m: dict):
     if m["slug"] == "westlake-village":
         q1 = "What is the 2027 conforming loan limit around Westlake Village?"
-        a1 = "The limit depends on the actual county. Los Angeles County's 2027 one-unit limit is $1,249,125, while Ventura County's is $1,043,050. Verify the parcel county before choosing the loan category."
+        a1 = "The limit depends on the actual county. Los Angeles County's 2027 one-unit limit is $1,283,100, while Ventura County's is $1,043,050. Verify the parcel county before choosing the loan category."
     else:
         q1 = f"What is the 2027 conforming loan limit in {m['city']}?"
         a1 = f"For a one-unit property in Los Angeles County, the 2027 conforming limit is {LA_LIMIT}. A loan amount above that ceiling is jumbo. The loan amount after down payment, not the purchase price alone, controls."
