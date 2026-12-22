@@ -89,7 +89,7 @@ DETAIL = {
                   "Santa Monica are outside the city of LA and are not subject to ULA."},
             {"q": "Which Los Angeles neighborhoods usually need jumbo financing?",
              "a": "The spread is enormous. Zillow's June 2026 neighborhood values run from roughly $603K in "
-                  "Southeast Los Angeles to well over $2.8M in Brentwood — against a $1,249,125 conforming "
+                  "Southeast Los Angeles to well over $2.8M in Brentwood — against a $1,283,100 conforming "
                   "limit. Westside neighborhoods (Brentwood, Pacific Palisades, Westwood) are mostly jumbo "
                   "territory; large parts of South LA and the East Valley still price within conforming "
                   "range. The table above shows where each major neighborhood sits."},
@@ -171,7 +171,7 @@ DETAIL = {
                   "the hundreds of thousands."},
             {"q": "Is any Beverly Hills purchase realistically conforming?",
              "a": "Rarely. Zillow's June 2026 typical value for Beverly Hills is about $3.69M, and even "
-                  "the least expensive tracked neighborhoods sit near $1.8M against the $1,249,125 "
+                  "the least expensive tracked neighborhoods sit near $1.8M against the $1,283,100 "
                   "conforming limit. Nearly every standard purchase here is jumbo financing."},
         ],
         "str_html": (
@@ -204,7 +204,7 @@ DETAIL = {
         "faqs_jumbo": [
             {"q": "Which Pasadena purchases need a jumbo loan?",
              "a": "It genuinely depends on the neighborhood. Zillow's June 2026 values run from the high "
-                  "$700Ks in West Central Pasadena to well above the $1,249,125 conforming limit in "
+                  "$700Ks in West Central Pasadena to well above the $1,283,100 conforming limit in "
                   "southern and northeastern neighborhoods. Mid-city condos often still fit conforming "
                   "financing; larger single-family homes usually do not."},
         ],
@@ -239,7 +239,7 @@ DETAIL = {
         "faqs_jumbo": [
             {"q": "Is jumbo financing common in Long Beach?",
              "a": "Less than in most coastal LA markets. The typical Long Beach value (Zillow, June "
-                  "2026) sits well under the $1,249,125 conforming limit, and most tracked neighborhoods "
+                  "2026) sits well under the $1,283,100 conforming limit, and most tracked neighborhoods "
                   "price in the $600Ks-$900Ks. Jumbo loans concentrate in the higher-end coastal "
                   "pockets — the table above shows exactly where each neighborhood sits."},
         ],
@@ -311,7 +311,7 @@ DETAIL = {
         "faqs_jumbo": [
             {"q": "Is anything in Newport Beach conforming?",
              "a": "Very little. Zillow's June 2026 typical values run about $4.24M in Corona del Mar and "
-                  "$5.6M in Newport Coast — multiples of the $1,249,125 Orange County conforming limit. "
+                  "$5.6M in Newport Coast — multiples of the $1,283,100 Orange County conforming limit. "
                   "Assume jumbo financing, larger reserves, and full documentation for essentially any "
                   "standard purchase here."},
         ],
@@ -345,7 +345,7 @@ DETAIL = {
         ],
         "faqs_jumbo": [
             {"q": "Where does the jumbo line fall across San Diego?",
-             "a": "San Diego County's 2026 one-unit conforming limit is $1,104,000 — lower than LA/OC — "
+             "a": "San Diego County's 2027 one-unit conforming limit is $1,143,100 — lower than LA/OC — "
                   "so jumbo territory starts sooner. Zillow's June 2026 neighborhood values run from "
                   "about $1.0M in Mira Mesa to $1.94M in Carmel Valley, putting much of the northern and "
                   "coastal city firmly in jumbo range while parts of the south and east remain "
@@ -522,7 +522,7 @@ def rent_reality_html(slug, city, median_str):
 
 def sources_html(slug, program):
     d = DETAIL.get(slug, {})
-    links = [("FHFA / HUD 2026 conforming loan limits", "https://www.fhfa.gov/data/conforming-loan-limit-cll-values")]
+    links = [("FHFA / HUD 2027 conforming loan limits", "https://www.fhfa.gov/data/conforming-loan-limit-cll-values")]
     links += d.get("transfer_sources", []) if program == "jumbo" else d.get("str_sources", [])
     zl = ("Zillow Research — ZHVI home values%s, %s"
           % (" and ZORI asking rents" if program == "dscr" else "", DATA_ASOF),

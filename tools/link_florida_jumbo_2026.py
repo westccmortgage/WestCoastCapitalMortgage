@@ -28,7 +28,7 @@ def main() -> None:
     )
     new_card = (
         '<a class="card" href="florida-jumbo-loans.html"><span class="label">Higher loan amounts</span>'
-        '<h3>Florida Jumbo Loans</h3><p>2026 state-specific jumbo guidance, including Florida county conforming thresholds and the Monroe County exception.</p>'
+        '<h3>Florida Jumbo Loans</h3><p>2027 state-specific jumbo guidance, including Florida county conforming thresholds and the Monroe County exception.</p>'
         '<span class="more">Florida jumbo guide &rarr;</span></a>'
     )
     text = replace_once(text, old_card, new_card, "Florida jumbo card")
@@ -40,7 +40,7 @@ def main() -> None:
     new_schema_tail = (
         '{"@type":"ListItem","position":4,"name":"Foreign National Loans for Florida Buyers",'
         '"url":"https://westcoastcapitalmortgage.com/foreign-national-loans"},'
-        '{"@type":"ListItem","position":5,"name":"Florida Jumbo Loans 2026",'
+        '{"@type":"ListItem","position":5,"name":"Florida Jumbo Loans 2027",'
         '"url":"https://westcoastcapitalmortgage.com/florida-jumbo-loans"}]}</script>'
     )
     text = replace_once(text, old_schema_tail, new_schema_tail, "Florida specialty-guide schema")

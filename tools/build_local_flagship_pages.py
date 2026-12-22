@@ -29,8 +29,8 @@ NMLS = "2817729"
 CA_DRE = "02440065"
 LO_NMLS = "2775380"
 LO_DRE = "01385024"
-LA_LIMIT = "$1,249,125"
-VENTURA_LIMIT = "$1,035,000"
+LA_LIMIT = "$1,283,100"
+VENTURA_LIMIT = "$1,043,050"
 
 PATHS = {
     "jumbo": ("Jumbo Purchase", "/jumbo-loans", "Structure a high-value purchase above the conforming ceiling."),
@@ -46,7 +46,7 @@ PATHS = {
 MARKETS = [
     {
         "wave": 1, "city": "Manhattan Beach", "slug": "manhattan-beach", "place_type": "City",
-        "zips": "90266", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90266", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$3.32M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Move-Up",
         "lead": "High-value South Bay purchase planning for buyers who need more than a generic rate quote.",
         "market": "Manhattan Beach is one of the South Bay's highest-value owner-occupied markets. With a June 2026 Zillow ZHVI around $3.32M, many purchases naturally sit above the Los Angeles County conforming ceiling, making jumbo structure, reserves, liquidity, and timing central to the financing plan.",
@@ -59,7 +59,7 @@ MARKETS = [
     },
     {
         "wave": 1, "city": "Palos Verdes Estates", "slug": "palos-verdes-estates", "place_type": "City",
-        "zips": "90274", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90274", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$2.79M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Equity",
         "lead": "Jumbo, move-up, equity, and complex-income planning for Palos Verdes Estates homeowners and buyers.",
         "market": "Palos Verdes Estates is a high-equity coastal market where the June 2026 Zillow ZHVI was about $2.79M. The typical value is well above the Los Angeles County one-unit conforming ceiling, so jumbo financing is a normal part of purchase planning rather than an exception.",
@@ -72,7 +72,7 @@ MARKETS = [
     },
     {
         "wave": 1, "city": "Rancho Palos Verdes", "slug": "rancho-palos-verdes", "place_type": "City",
-        "zips": "90275", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90275", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.83M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Property Review",
         "lead": "Property-aware mortgage planning for Rancho Palos Verdes purchases, move-up buyers, and difficult files.",
         "market": "Rancho Palos Verdes had a June 2026 Zillow ZHVI around $1.83M, above the Los Angeles County conforming ceiling. Many detached-home purchases therefore require jumbo financing, although the exact loan category depends on the loan amount after down payment.",
@@ -85,7 +85,7 @@ MARKETS = [
     },
     {
         "wave": 1, "city": "Rolling Hills", "slug": "rolling-hills", "place_type": "City",
-        "zips": "90274", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90274", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": None, "median_note": None, "property_card": "Estate / acreage", "focus": "Jumbo + Custom Property",
         "lead": "Mortgage strategy for custom estates, large lots, and high-net-worth purchase scenarios in Rolling Hills.",
         "market": "Rolling Hills is a private gated estate community where custom homes, larger lots, and non-cookie-cutter property characteristics are common. Financing therefore needs to account for both the borrower and the property's appraisal and eligibility profile.",
@@ -98,7 +98,7 @@ MARKETS = [
     },
     {
         "wave": 1, "city": "Calabasas", "slug": "calabasas", "place_type": "City",
-        "zips": "91302", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "91302", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.73M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Move-Up",
         "lead": "Jumbo and move-up mortgage planning for Calabasas buyers, business owners, and existing homeowners.",
         "market": "Calabasas had a June 2026 Zillow ZHVI around $1.73M, above the Los Angeles County conforming ceiling. A large portion of detached-home purchases therefore require jumbo financing, with reserves and income structure becoming more important as loan size increases.",
@@ -111,7 +111,7 @@ MARKETS = [
     },
     {
         "wave": 1, "city": "Encino", "slug": "encino", "place_type": "Neighborhood",
-        "zips": "91316, 91436", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "91316, 91436", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.44M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Complex Income",
         "lead": "Jumbo and complex-income mortgage planning for Encino buyers, homeowners, and business owners.",
         "market": "Encino had a June 2026 Zillow ZHVI around $1.44M, placing the typical value above the Los Angeles County conforming ceiling. Larger south-of-the-boulevard and estate properties can move well beyond that threshold.",
@@ -124,7 +124,7 @@ MARKETS = [
     },
     {
         "wave": 1, "city": "Sherman Oaks", "slug": "sherman-oaks", "place_type": "Neighborhood",
-        "zips": "91401, 91403, 91411, 91423", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "91401, 91403, 91411, 91423", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.35M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Move-Up",
         "lead": "Local mortgage strategy for Sherman Oaks detached homes, hillside properties, condos, and move-up buyers.",
         "market": "Sherman Oaks had a June 2026 Zillow ZHVI around $1.35M, close enough to the Los Angeles County conforming ceiling that financing can change from high-balance conforming to jumbo based on the specific home and down payment.",
@@ -139,7 +139,7 @@ MARKETS = [
     # ------------------------------- Wave 2 -------------------------------
     {
         "wave": 2, "city": "Pacific Palisades", "slug": "pacific-palisades", "place_type": "Neighborhood",
-        "zips": "90272", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90272", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": None, "median_note": None, "property_card": "Rebuild + high-value", "focus": "Rebuild + Jumbo",
         "lead": "Rebuild, jumbo, equity, and move-up financing strategy for Pacific Palisades homeowners and buyers.",
         "market": "Pacific Palisades requires a different local mortgage conversation in 2026 because ordinary high-value purchase financing now sits alongside wildfire rebuild, insurance-proceeds, lot-ownership, construction-budget, and replacement-home decisions.",
@@ -152,11 +152,11 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Westlake Village", "slug": "westlake-village", "place_type": "City / postal area",
-        "zips": "91361, 91362", "limit_display": "$1.249M / $1.035M", "limit_label": "LA / Ventura 2026 1-unit limits",
+        "zips": "91361, 91362", "limit_display": "$1.283M / $1.043M", "limit_label": "LA / Ventura 2027 1-unit limits",
         "median": "$1.61M", "median_note": "Zillow ZHVI, June 2026", "focus": "County Check + Jumbo",
         "lead": "A county-aware mortgage review for Westlake Village and nearby Westlake postal addresses.",
         "market": "Westlake Village is a useful example of why the exact property address matters. The incorporated City of Westlake Village is in Los Angeles County, while nearby Westlake-area properties using the same general place name can be in Ventura County.",
-        "local_angle": "That county distinction matters because the 2026 one-unit conforming limit is $1,249,125 in Los Angeles County and $1,035,000 in Ventura County. The same purchase price can therefore fall into a different loan category depending on the actual parcel location and requested loan amount.",
+        "local_angle": "That county distinction matters because the 2027 one-unit conforming limit is $1,283,100 in Los Angeles County and $1,043,050 in Ventura County. The same purchase price can therefore fall into a different loan category depending on the actual parcel location and requested loan amount.",
         "property_note": "Before comparing rates, verify county, occupancy, property type, loan amount, and whether a current home must sell first. That sequence prevents a borrower from solving the wrong financing problem.",
         "areas": ["Westlake Village", "North Ranch area", "Westlake Lake area", "Nearby Thousand Oaks / Westlake postal area"],
         "paths": ["jumbo", "bridge", "self", "equity", "secondlook", "dscr"],
@@ -165,7 +165,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Marina del Rey", "slug": "marina-del-rey", "place_type": "Community",
-        "zips": "90292", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90292", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.34M", "median_note": "Zillow ZHVI, June 2026", "focus": "Condo + Jumbo",
         "lead": "Condo-project and jumbo mortgage planning for Marina del Rey buyers, owners, and investors.",
         "market": "Marina del Rey had a June 2026 Zillow ZHVI around $1.34M, close to the Los Angeles County conforming ceiling, but the more important local distinction is the heavy concentration of condos, attached homes, and waterfront projects.",
@@ -178,7 +178,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Torrance", "slug": "torrance", "place_type": "City",
-        "zips": "90501, 90503, 90504, 90505", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90501, 90503, 90504, 90505", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.12M", "median_note": "Zillow ZHVI, June 2026", "focus": "Conforming / Jumbo Line",
         "lead": "Mortgage planning around the conforming-to-jumbo threshold for Torrance buyers and homeowners.",
         "market": "Torrance had a June 2026 Zillow ZHVI around $1.12M, which places many transactions near the Los Angeles County conforming ceiling rather than far above it. That makes loan amount and down payment especially important to program selection.",
@@ -191,7 +191,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Hermosa Beach", "slug": "hermosa-beach", "place_type": "City",
-        "zips": "90254", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90254", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$2.30M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Move-Up",
         "lead": "High-value beach-city purchase, move-up, and equity planning for Hermosa Beach.",
         "market": "Hermosa Beach had a June 2026 Zillow ZHVI around $2.30M, well above the Los Angeles County one-unit conforming ceiling. Jumbo financing is therefore common for standard detached-home purchases.",
@@ -204,7 +204,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Redondo Beach", "slug": "redondo-beach", "place_type": "City",
-        "zips": "90277, 90278", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90277, 90278", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.50M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Condo",
         "lead": "Jumbo, condo-project, and move-up financing for North and South Redondo Beach.",
         "market": "Redondo Beach had a June 2026 Zillow ZHVI around $1.50M, above the Los Angeles County conforming ceiling. Many detached-home and townhome transactions therefore require jumbo or careful high-balance planning.",
@@ -217,7 +217,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Culver City", "slug": "culver-city", "place_type": "City",
-        "zips": "90230, 90232", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90230, 90232", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.31M", "median_note": "Zillow ZHVI, June 2026", "focus": "Threshold + Complex Income",
         "lead": "Conforming-versus-jumbo and complex-income planning for Culver City buyers and homeowners.",
         "market": "Culver City had a June 2026 Zillow ZHVI around $1.31M, very close to the Los Angeles County conforming ceiling. That makes this a market where down payment and exact loan amount can materially change program selection.",
@@ -230,7 +230,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Studio City", "slug": "studio-city", "place_type": "Neighborhood",
-        "zips": "91604", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "91604", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.58M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + Self-Employed",
         "lead": "Jumbo and complex-income mortgage planning for Studio City buyers and entertainment-industry households.",
         "market": "Studio City had a June 2026 Zillow ZHVI around $1.58M, above the Los Angeles County conforming ceiling. Prime hillside and detached-home purchases commonly require jumbo financing.",
@@ -243,7 +243,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Woodland Hills", "slug": "woodland-hills", "place_type": "Neighborhood",
-        "zips": "91364, 91367", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "91364, 91367", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$1.21M", "median_note": "Zillow ZHVI, June 2026", "focus": "Threshold + Move-Up",
         "lead": "Move-up, jumbo-threshold, and equity planning for Woodland Hills buyers and homeowners.",
         "market": "Woodland Hills had a June 2026 Zillow ZHVI around $1.21M, very close to the Los Angeles County conforming ceiling. Some purchases remain conforming while larger, hillside, or more highly improved homes move into jumbo territory.",
@@ -256,7 +256,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "Brentwood", "slug": "brentwood", "place_type": "Neighborhood",
-        "zips": "90049", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90049", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": "$2.88M", "median_note": "Zillow ZHVI, June 2026", "focus": "Jumbo + High Net Worth",
         "lead": "High-value mortgage strategy for Brentwood purchases, business owners, and existing homeowners with significant equity.",
         "market": "Brentwood had a June 2026 Zillow ZHVI around $2.88M, well above the Los Angeles County conforming ceiling. Jumbo financing is therefore the normal starting point for many detached-home transactions.",
@@ -269,7 +269,7 @@ MARKETS = [
     },
     {
         "wave": 2, "city": "West Los Angeles", "slug": "west-los-angeles", "place_type": "Neighborhood",
-        "zips": "90025, 90064", "limit_display": LA_LIMIT, "limit_label": "2026 Los Angeles County 1-unit limit",
+        "zips": "90025, 90064", "limit_display": LA_LIMIT, "limit_label": "2027 Los Angeles County 1-unit limit",
         "median": None, "median_note": None, "property_card": "Condos + detached", "focus": "Condo + Jumbo",
         "lead": "Property-specific mortgage planning for West Los Angeles condos, detached homes, and move-up buyers.",
         "market": "West Los Angeles is not tracked by Zillow as one single standalone ZHVI geography, which is a useful reminder that the financing strategy should be built around the actual address rather than an artificial citywide average.",
@@ -324,11 +324,11 @@ def schema_blocks(m: dict) -> str:
 
 def faq_items(m: dict):
     if m["slug"] == "westlake-village":
-        q1 = "What is the 2026 conforming loan limit around Westlake Village?"
-        a1 = "The limit depends on the actual county. Los Angeles County's 2026 one-unit limit is $1,249,125, while Ventura County's is $1,035,000. Verify the parcel county before choosing the loan category."
+        q1 = "What is the 2027 conforming loan limit around Westlake Village?"
+        a1 = "The limit depends on the actual county. Los Angeles County's 2027 one-unit limit is $1,249,125, while Ventura County's is $1,043,050. Verify the parcel county before choosing the loan category."
     else:
-        q1 = f"What is the 2026 conforming loan limit in {m['city']}?"
-        a1 = f"For a one-unit property in Los Angeles County, the 2026 conforming limit is {LA_LIMIT}. A loan amount above that ceiling is jumbo. The loan amount after down payment, not the purchase price alone, controls."
+        q1 = f"What is the 2027 conforming loan limit in {m['city']}?"
+        a1 = f"For a one-unit property in Los Angeles County, the 2027 conforming limit is {LA_LIMIT}. A loan amount above that ceiling is jumbo. The loan amount after down payment, not the purchase price alone, controls."
     if m.get("median"):
         q2 = f"Does a typical {m['city']} purchase automatically require a jumbo loan?"
         a2 = f"Not automatically. The local June 2026 Zillow ZHVI reference is about {m['median']}, but jumbo status is determined by the requested loan amount after down payment."
@@ -390,7 +390,7 @@ def page_html(m: dict) -> str:
 <section><div class="wrap"><div class="section-head"><span class="eyebrow">Local context</span><h2>{esc(m['city'])} areas we commonly think about as distinct property contexts</h2><p>Neighborhood names do not determine approval, but they help identify property type, price range, HOA/project exposure, lot characteristics, and transaction patterns that can change the mortgage strategy.</p></div><div class="grid grid-4">{areas}</div></div></section>
 <section class="bg-light"><div class="wrap"><div class="section-head"><span class="eyebrow">FAQ</span><h2>{esc(m['city'])} mortgage questions</h2></div>{faq_html}</div></section>
 <section style="padding-top:0"><div class="wrap"><h3>Related local and California resources</h3><p><a href="/california-mortgage-locations">See all curated California local mortgage pages</a> &middot; <a href="/jumbo-loans">Jumbo Loans</a> &middot; <a href="/self-employed-borrowers">Self-Employed Borrowers</a> &middot; <a href="https://californiamtg.com/second-look?utm_source=westccmortgage&amp;utm_medium=local_market&amp;utm_campaign={esc(m['slug'])}">Mortgage Second Look</a></p></div></section>
-<section style="padding-top:0"><div class="wrap"><p class="muted" style="font-size:.85rem"><b>Sources &amp; data notes:</b> <a href="https://www.fhfa.gov/data/conforming-loan-limit-cll-values" target="_blank" rel="noopener noreferrer">FHFA 2026 conforming loan limits</a>{source_zillow}. Market figures are rounded educational references, not appraisals. Program availability, property eligibility, loan limits, and underwriting guidelines are subject to change.</p></div></section>
+<section style="padding-top:0"><div class="wrap"><p class="muted" style="font-size:.85rem"><b>Sources &amp; data notes:</b> <a href="https://www.fhfa.gov/data/conforming-loan-limit-cll-values" target="_blank" rel="noopener noreferrer">FHFA 2027 conforming loan limits</a>{source_zillow}. Market figures are rounded educational references, not appraisals. Program availability, property eligibility, loan limits, and underwriting guidelines are subject to change.</p></div></section>
 <section><div class="wrap"><div class="cta-band"><h2>Have a {esc(m['city'])} mortgage scenario?</h2><p>Send the actual property, loan amount, income type, and timing. We will help organize the scenario before you commit to the wrong lender path.</p><div class="btn-row"><a class="btn btn-lg btn-blue" href="https://2817729.my1003app.com/2775380/register" target="_blank" rel="noopener noreferrer">Start Application</a><a class="btn btn-lg btn-outline-light" href="tel:{PHONE_HREF}">Call {PHONE}</a></div></div></div></section>
 <footer class="site-footer"><div class="wrap"><div class="footer-grid"><div class="footer-brand"><div class="l1">WEST COAST CAPITAL</div><div class="l2">MORTGAGE</div><p style="color:#aab2bd;font-size:.9rem">Modern mortgage guidance for buying, refinancing, and building equity.</p><p class="footer-contact"><b>Phone:</b> <a href="tel:{PHONE_HREF}">{PHONE}</a><br><b>Office:</b> 150 E Olive Ave, Unit 112, Burbank, CA 91502</p></div><div><h4>Local</h4><a href="/california-mortgage-locations">California Local Markets</a><a href="/loans/jumbo/los-angeles-county">Los Angeles County Jumbo</a><a href="/loans/dscr/los-angeles-metro">Los Angeles DSCR</a></div><div><h4>Loans</h4><a href="/jumbo-loans">Jumbo Loans</a><a href="/non-qm-loans">Non-QM Loans</a><a href="/bank-statement-loans">Bank Statement Loans</a><a href="/dscr-loans">DSCR Loans</a><a href="/heloc">HELOC / Home Equity</a></div><div><h4>About</h4><a href="/about">About West Coast Capital Mortgage</a><a href="/contact">Contact Us</a><a href="https://www.nmlsconsumeraccess.org/" target="_blank" rel="noopener noreferrer">NMLS Consumer Access</a></div></div><div class="footer-bottom"><div class="row"><span class="eho"><img src="/assets/equal-housing.svg" alt="Equal Housing Opportunity" style="height:32px;vertical-align:middle;margin-right:7px;opacity:.92"> Equal Housing Opportunity</span></div><p>{COMPANY}. Company NMLS #{NMLS}. CA DRE Corporation License #{CA_DRE}. Anatoliy Kanevsky NMLS #{LO_NMLS}, CA Broker DRE #{LO_DRE}. Equal Housing Opportunity. Educational information only; not a commitment to lend, approval, rate quote, or guarantee. All loans are subject to applicable underwriting and property requirements.</p><p>&copy; <span class="year"></span> {COMPANY}. All rights reserved.</p></div></div></footer>
 <script src="/i18n.js"></script><script src="/script.js"></script>

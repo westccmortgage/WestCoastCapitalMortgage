@@ -8,6 +8,10 @@
 /education                 https://westcoastcapitalmortgage.com/resources   301
 /education.html            https://westcoastcapitalmortgage.com/resources   301
 
+# The California county-limit page moves to the current year's URL.
+/california-jumbo-loan-limits-2026       /california-jumbo-loan-limits-2027  301
+/california-jumbo-loan-limits-2026.html  /california-jumbo-loan-limits-2027  301
+
 # Market route presets — each path serves the (internal) scenario engine; the
 # path stays visible so the engine resolves the market slug.
 /key-west          /scenario-studio.html   200

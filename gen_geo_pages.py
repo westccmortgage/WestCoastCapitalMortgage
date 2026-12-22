@@ -76,7 +76,7 @@ def county_slug(county):
 
 
 def money_to_float(s):
-    """'$1,249,125' or 'approximately $5.5M as of mid-2026' -> float dollars."""
+    """'$1,283,100' or 'approximately $5.5M as of mid-2026' -> float dollars."""
     m = re.search(r"\$([\d,.]+)\s*([MK])?", s)
     if not m:
         return None
@@ -334,20 +334,20 @@ def render_county_jumbo(county):
     high = is_high_cost(county)
     short = county.replace(" County", "")
 
-    title = "Jumbo Loans in %s, CA &mdash; 2026 Limit %s | West Coast Capital Mortgage" % (county, limit)
+    title = "Jumbo Loans in %s, CA &mdash; 2027 Limit %s | West Coast Capital Mortgage" % (county, limit)
     title = title.replace("&mdash;", "—")
-    desc = ("Jumbo loans in %s. The 2026 one-unit conforming limit is %s. Conventional loan amounts above "
+    desc = ("Jumbo loans in %s. The 2027 one-unit conforming limit is %s. Conventional loan amounts above "
             "the county limit are generally jumbo financing; local home-value context for %d %s cities inside. NMLS #%s."
             % (county, limit, len(cities), short, NMLS))
 
     if high:
-        limit_para = ("%s is a designated high-cost area, so its 2026 one-unit conforming loan limit is %s "
-                      "(per FHFA 2026 conforming loan limits) rather than the %s national baseline. A conventional "
+        limit_para = ("%s is a designated high-cost area, so its 2027 one-unit conforming loan limit is %s "
+                      "(per FHFA 2027 conforming loan limits, effective January 1, 2027) rather than the %s national baseline. A conventional "
                       "one-unit loan amount above %s in %s is generally considered jumbo financing."
                       % (county, limit, BASELINE_LIMIT, limit, county))
     else:
-        limit_para = ("%s is not designated a high-cost area, so the 2026 one-unit conforming loan limit is "
-                      "the national baseline of %s (per FHFA 2026 conforming loan limits). A conventional one-unit "
+        limit_para = ("%s is not designated a high-cost area, so the 2027 one-unit conforming loan limit is "
+                      "the national baseline of %s (per FHFA 2027 conforming loan limits, effective January 1, 2027). A conventional one-unit "
                       "loan amount above %s in %s is generally considered jumbo financing." % (county, BASELINE_LIMIT, limit, county))
 
     # the city table — the actual data asset
@@ -377,13 +377,13 @@ def render_county_jumbo(county):
               % (median_short(cheapest["median"]), cheapest["city"],
                  median_short(priciest["median"]), priciest["city"], limit))
 
-    lead = ("The 2026 one-unit conforming limit in %s is %s. Jumbo status depends on the requested conventional "
+    lead = ("The 2027 one-unit conforming limit in %s is %s. Jumbo status depends on the requested conventional "
             "loan amount after the down payment, not on the home's purchase price by itself. Below: local price context "
             "across %d %s cities." % (county, limit, len(cities), short))
 
     faqs = [
-        {"q": "What is the 2026 conforming loan limit in %s?" % county,
-         "a": "In %s the 2026 one-unit conforming limit is %s (per FHFA 2026 conforming loan limits). A conventional "
+        {"q": "What is the 2027 conforming loan limit in %s?" % county,
+         "a": "In %s the 2027 one-unit conforming limit is %s (per FHFA 2027 conforming loan limits, effective January 1, 2027). A conventional "
               "one-unit loan amount above %s is generally considered jumbo financing. %s"
               % (county, limit, limit,
                  "The county carries the high-cost limit rather than the %s national baseline." % BASELINE_LIMIT
@@ -407,7 +407,7 @@ def render_county_jumbo(county):
 
     body = """<section><div class="wrap">
   <div class="grid grid-4"><div class="card center"><h3 style="color:var(--blue)">@@LIMIT@@</h3>
-  <p style="margin:0">2026 1-unit conforming limit</p></div>
+  <p style="margin:0">2027 1-unit conforming limit</p></div>
   <div class="card center"><h3 style="color:var(--blue)">@@HIGHCOST@@</h3>
   <p style="margin:0">County designation</p></div>
   <div class="card center"><h3 style="color:var(--blue)">@@NCITIES@@</h3>
@@ -420,7 +420,7 @@ def render_county_jumbo(county):
     <span class="eyebrow">Overview</span>
     <h2>What counts as a jumbo loan in @@COUNTY@@</h2>
     <p>@@LIMITPARA@@</p>
-    <p class="muted" style="font-size:.9rem">Official source: <a href="https://www.fhfa.gov/data/conforming-loan-limit" target="_blank" rel="noopener noreferrer">FHFA 2026 Conforming Loan Limit Values</a>. Always verify the applicable county limit against current FHFA data.</p>
+    <p class="muted" style="font-size:.9rem">Official source: <a href="https://www.fhfa.gov/data/conforming-loan-limit" target="_blank" rel="noopener noreferrer">FHFA 2027 Conforming Loan Limit Values</a>. Always verify the applicable county limit against current FHFA data.</p>
     <p>@@SPREAD@@</p>
     <div class="btn-row"><a class="btn btn-blue" href="/apply.html">Get Preapproved</a><a class="btn btn-outline" href="/jumbo-loans">All about Jumbo Loans</a></div>
   </div>
@@ -508,7 +508,7 @@ def render_metro_dscr(slug, name, counties):
     table = ('<div style="overflow-x:auto">\n<table class="rate-table" style="width:100%%;min-width:560px">\n'
              '<thead><tr><th>City</th><th>County</th><th>Typical value<br>'
              '<span style="font-weight:400;font-size:.85em">approx., mid-2026</span></th>'
-             '<th>2026 conforming limit</th></tr></thead>\n<tbody>\n%s\n</tbody></table>\n</div>'
+             '<th>2027 conforming limit</th></tr></thead>\n<tbody>\n%s\n</tbody></table>\n</div>'
              % "\n".join(rows))
 
     notes = "\n".join('  <p><b>%s.</b> %s</p>' % (esc(c["city"]), c["dscr_market"]) for c in cities)
@@ -523,7 +523,7 @@ def render_metro_dscr(slug, name, counties):
               "deciding factors they would be on a conventional loan."},
         {"q": "Do conforming loan limits cap a DSCR loan?",
          "a": "No. DSCR loans are non-conforming investor loans, so they are not capped by the conforming limit. "
-              "The 2026 one-unit conforming limit across this region runs %s, which is still a useful benchmark "
+              "The 2027 one-unit conforming limit across this region runs %s, which is still a useful benchmark "
               "when sizing a purchase." % limit_txt},
         {"q": "Which %s markets work best for DSCR investors?" % display.replace("the ", ""),
          "a": "It depends on your strategy: lower-priced cities generally produce stronger coverage ratios, while "
@@ -552,7 +552,7 @@ def render_metro_dscr(slug, name, counties):
     its rental income covers the mortgage payment, rather than on your personal income. A DSCR of 1.0 means rent
     equals the payment; higher ratios indicate stronger cash flow.</p>
     <p>DSCR loans are non-conforming investor loans and are not capped by the conforming limit. Across @@HEADING@@
-    the 2026 one-unit conforming limit runs @@LIMITTXT@@ — a useful benchmark when you size a purchase, even
+    the 2027 one-unit conforming limit runs @@LIMITTXT@@ — a useful benchmark when you size a purchase, even
     though it does not bind a DSCR loan.</p>
     <div class="btn-row"><a class="btn btn-blue" href="/apply.html">Get Preapproved</a><a class="btn btn-outline" href="/dscr-loans">All about DSCR Loans</a></div>
   </div>
@@ -622,21 +622,21 @@ def render_flagship(prog, c):
 
     if prog == "jumbo":
         title = "Jumbo Loans in %s, CA | West Coast Capital Mortgage" % city
-        desc = ("Jumbo loans in %s, %s. With a 2026 one-unit conforming limit of %s, a jumbo loan finances %s "
+        desc = ("Jumbo loans in %s, %s. With a 2027 one-unit conforming limit of %s, a jumbo loan finances %s "
                 "homes above that ceiling. NMLS #%s." % (city, county, limit, city, NMLS))
         # lead no longer repeats the market sentence
-        lead = ("Financing %s homes above the 2026 %s conforming limit of %s." % (city, county, limit))
+        lead = ("Financing %s homes above the 2027 %s conforming limit of %s." % (city, county, limit))
         overview_h = "What a jumbo loan means in %s" % city
-        area_clause = ("a high-cost area with a 2026 one-unit conforming limit of %s" % limit if high
-                       else "where the 2026 one-unit conforming limit is the national baseline of %s" % limit)
+        area_clause = ("a high-cost area with a 2027 one-unit conforming limit of %s" % limit if high
+                       else "where the 2027 one-unit conforming limit is the national baseline of %s" % limit)
         overview_p = ("A jumbo loan exceeds the conforming limit set by the Federal Housing Finance Agency. "
-                      "Because %s is in %s — %s (per FHFA 2026 conforming loan limits) — a jumbo loan in %s is any "
+                      "Because %s is in %s — %s (per FHFA 2027 conforming loan limits, effective January 1, 2027) — a jumbo loan in %s is any "
                       "one-unit loan above %s." % (city, county, area_clause, city, limit))
         overview_p2 = ("For strong borrowers, jumbo pricing is often very competitive with conforming loans, and "
                        "in some cases prices close to a comparable conforming loan. What moves the rate is "
                        "credit, down payment, reserves, and the specific program — not the jumbo label itself.")
         cards = ('<div class="grid grid-4"><div class="card center"><h3 style="color:var(--blue)">%s</h3>'
-                 '<p style="margin:0">2026 %s 1-unit limit</p></div>'
+                 '<p style="margin:0">2027 %s 1-unit limit</p></div>'
                  '<div class="card center"><h3 style="color:var(--blue)">Above</h3>'
                  '<p style="margin:0">the conforming ceiling</p></div>'
                  '<div class="card center"><h3 style="color:var(--blue)">700+</h3>'
@@ -654,7 +654,7 @@ def render_flagship(prog, c):
         # FAQ no longer repeats the market sentence either
         faqs = [
             {"q": "What counts as a jumbo loan in %s?" % city,
-             "a": "%s is in %s, %s, where the 2026 one-unit conforming limit is %s (per FHFA 2026 conforming loan "
+             "a": "%s is in %s, %s, where the 2027 one-unit conforming limit is %s (per FHFA 2027 conforming loan "
                   "limits). A jumbo loan in %s is any one-unit loan amount above %s."
                   % (city, county, "a high-cost area" if high else "where the national baseline applies",
                      limit, city, limit)},
@@ -677,7 +677,7 @@ def render_flagship(prog, c):
     else:
         title = "DSCR Loans in %s, CA | West Coast Capital Mortgage" % city
         desc = ("DSCR investment property loans in %s, %s. Qualify on rental income, not personal income. "
-                "Local 2026 conforming limit context: %s. NMLS #%s." % (city, county, limit, NMLS))
+                "Local 2027 conforming limit context: %s. NMLS #%s." % (city, county, limit, NMLS))
         lead = ("DSCR investment property loans in %s — qualify on the property's rental cash flow rather than "
                 "personal income." % city)
         overview_h = "What a DSCR loan means in %s" % city
@@ -686,7 +686,7 @@ def render_flagship(prog, c):
                       "your personal income. A DSCR of 1.0 means rent equals the payment; higher ratios "
                       "indicate stronger cash flow." % city)
         overview_p2 = ("DSCR loans are non-conforming investor loans, so they are not capped by the conforming "
-                       "limit. Still, the 2026 one-unit conforming limit in %s is %s (per FHFA 2026 conforming loan "
+                       "limit. Still, the 2027 one-unit conforming limit in %s is %s (per FHFA 2027 conforming loan "
                        "limits), and the typical %s home value is %s — useful benchmarks when you size a "
                        "purchase." % (county, limit, city, median))
         cards = ('<div class="grid grid-4"><div class="card center"><h3 style="color:var(--blue)">DSCR</h3>'
@@ -694,7 +694,7 @@ def render_flagship(prog, c):
                  '<div class="card center"><h3 style="color:var(--blue)">No DTI</h3>'
                  '<p style="margin:0">Personal income optional</p></div>'
                  '<div class="card center"><h3 style="color:var(--blue)">%s</h3>'
-                 '<p style="margin:0">2026 %s 1-unit limit</p></div>'
+                 '<p style="margin:0">2027 %s 1-unit limit</p></div>'
                  '<div class="card center"><h3 style="color:var(--blue)">Scale</h3>'
                  '<p style="margin:0">Grow your holdings</p></div></div>' % (limit, county))
         req = ('<ul class="feature-list"><li>An investment (non-owner-occupied) %s property</li>'
@@ -710,8 +710,8 @@ def render_flagship(prog, c):
              "a": "No. A DSCR loan qualifies the %s property on whether its rental income covers the mortgage "
                   "payment, rather than on your personal income documentation. A DSCR of 1.0 means rent equals "
                   "the payment." % city},
-            {"q": "How does the 2026 loan limit affect a DSCR loan in %s?" % city,
-             "a": "%s is in %s, where the 2026 one-unit conforming limit is %s (per FHFA 2026 conforming loan limits). "
+            {"q": "How does the 2027 loan limit affect a DSCR loan in %s?" % city,
+             "a": "%s is in %s, where the 2027 one-unit conforming limit is %s (per FHFA 2027 conforming loan limits, effective January 1, 2027). "
                   "DSCR loans are non-conforming investor loans, so they are not capped by that limit — but it "
                   "is a useful local benchmark, since the typical %s home value is %s."
                   % (city, county, limit, city, median)},
@@ -733,12 +733,12 @@ def render_flagship(prog, c):
             faqs = faqs[:3] + fd_faqs
 
     if high:
-        limit_para = ("Across %s, the 2026 one-unit conforming loan limit is %s (per FHFA 2026 conforming loan limits), "
+        limit_para = ("Across %s, the 2027 one-unit conforming loan limit is %s (per FHFA 2027 conforming loan limits, effective January 1, 2027), "
                       "set above the %s national baseline because %s is a designated high-cost area."
                       % (county, limit, BASELINE_LIMIT, county))
     else:
-        limit_para = ("Across %s, the 2026 one-unit conforming loan limit is the %s national baseline (per "
-                      "FHFA 2026 conforming loan limits); %s is not designated a high-cost area, so the standard "
+        limit_para = ("Across %s, the 2027 one-unit conforming loan limit is the %s national baseline (per "
+                      "FHFA 2027 conforming loan limits); %s is not designated a high-cost area, so the standard "
                       "conforming ceiling applies." % (county, BASELINE_LIMIT, county))
 
     body = """<section><div class="wrap">
@@ -908,7 +908,7 @@ def hub_links_section(prog):
             '<a href="/loans/jumbo/%s">%s <span class="muted">(%s)</span></a>'
             % (county_slug(c), c, COUNTY_LIMITS[c]) for c in CITIES_BY_COUNTY)
         head = ("<h2>Jumbo loan limits by California county</h2>"
-                "<p>The 2026 one-unit conforming limit is set per county. Pick a county to see its limit and "
+                "<p>The 2027 one-unit conforming limit is set per county. Pick a county to see its limit and "
                 "local home-value context; jumbo status depends on the requested loan amount.</p>")
     else:
         items = "".join('<a href="/loans/dscr/%s">%s</a>' % (slug, name.replace("the ", ""))

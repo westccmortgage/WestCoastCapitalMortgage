@@ -350,8 +350,8 @@
         });
     }
     return Promise.all([
-      j("data/loan-limits/2026/fhfa-conforming.json", false),
-      j("data/loan-limits/2026/fha-forward.json", true),
+      j("data/loan-limits/2027/fhfa-conforming.json", false),
+      j("data/loan-limits/2027/fha-forward.json", true),
       j("data/geo/us-counties.json", false),
       j("data/geo/us-places.json", true),
       j("data/geo/us-zips.json", true),

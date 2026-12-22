@@ -23,43 +23,43 @@
        (set equal to baseline for non-high-cost counties).
      ============================================================ */
   var DEFAULT_MARKET = "key-west";
-  var LIMIT_YEAR = 2026;
+  var LIMIT_YEAR = 2027;
   var VERIFY = "VERIFY BEFORE LAUNCH (FHFA / Fannie Mae / HUD)";
-  // FHFA 2026 Conforming Loan Limit Values (effective 2026-01-01):
-  //   baseline 1-unit $832,750 · high-cost ceiling 1-unit $1,249,125.
-  // County values below reflect FHFA's published 2026 1-unit limits.
-  var VERIFIED = "FHFA 2026 CLL — verified 2026-06-12";
+  // FHFA 2027 Conforming Loan Limit Values (effective 2027-01-01):
+  //   baseline 1-unit $855,400 · high-cost ceiling 1-unit $1,283,100.
+  // County values below reflect FHFA's published 2027 1-unit limits.
+  var VERIFIED = "FHFA 2027 CLL — verified 2026-12-22";
 
   var MARKETS = {
     "generic": {
       marketSlug: "generic", marketName: "", countyName: "", state: "",
-      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 832750, highBalanceLimit: 832750, fhaLimit: null,
+      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 855400, highBalanceLimit: 855400, fhaLimit: null,
       localDisclaimer: "", marketHeroCopy: "", lastVerifiedDate: VERIFY
     },
     "key-west": {
       marketSlug: "key-west", marketName: "Key West / Monroe County", countyName: "Monroe County", state: "FL",
-      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 832750, highBalanceLimit: 990150, fhaLimit: null,
+      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 855400, highBalanceLimit: 1035000, fhaLimit: null,
       localDisclaimer: "Monroe County is a high-cost area; coastal insurance, flood, condo, and HOA factors can significantly affect Key West scenarios.",
       marketHeroCopy: "Buying in Key West? Don’t assume it has to be jumbo — compare your review path before you write the offer.",
       lastVerifiedDate: VERIFIED
     },
     "palm-beach": {
       marketSlug: "palm-beach", marketName: "Palm Beach County", countyName: "Palm Beach County", state: "FL",
-      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 832750, highBalanceLimit: 832750, fhaLimit: null,
+      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 855400, highBalanceLimit: 855400, fhaLimit: null,
       localDisclaimer: "Palm Beach County generally uses the baseline conforming limit; insurance, flood, and HOA factors can affect scenarios.",
       marketHeroCopy: "Buying in Palm Beach County? Compare conforming, jumbo, and other review paths before you write the offer.",
       lastVerifiedDate: VERIFIED
     },
     "miami-dade": {
       marketSlug: "miami-dade", marketName: "Miami-Dade County", countyName: "Miami-Dade County", state: "FL",
-      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 832750, highBalanceLimit: 832750, fhaLimit: null,
+      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 855400, highBalanceLimit: 855400, fhaLimit: null,
       localDisclaimer: "Miami-Dade County generally uses the baseline conforming limit; condo project, insurance, and HOA review can matter.",
       marketHeroCopy: "Buying in Miami-Dade? Compare conforming, jumbo, condo, and investor review paths before you write the offer.",
       lastVerifiedDate: VERIFIED
     },
     "custom": {
       marketSlug: "custom", marketName: "Your Market", countyName: "Your County", state: "US",
-      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 832750, highBalanceLimit: 832750, fhaLimit: null,
+      loanLimitYear: LIMIT_YEAR, baselineConformingLimit: 855400, highBalanceLimit: 855400, fhaLimit: null,
       localDisclaimer: "Reference figures only — confirm current limits with a loan officer.",
       marketHeroCopy: "Don’t assume it has to be jumbo — compare your review path before you write the offer.",
       lastVerifiedDate: VERIFY
