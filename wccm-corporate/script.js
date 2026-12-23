@@ -17,6 +17,16 @@
   var attributionKeys=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','gbraid','wbraid','fbclid'];
   function storeAttribution(){
     try{
+      // A new tagged entry replaces the entire campaign, never just half a UTM pair.
+      // Ignore navigation with only fbclid so an in-site click retains the post.
+      var tagged=['utm_source','utm_medium','utm_campaign','utm_content','gclid','gbraid','wbraid'].some(param);
+      if(tagged){
+        if(!sessionStorage.getItem('wccm_first_landing'))sessionStorage.setItem('wccm_first_landing',sessionStorage.getItem('wccm_landing_page')||window.location.href);
+        sessionStorage.setItem('wccm_landing_page',window.location.href);
+        sessionStorage.setItem('wccm_referrer',document.referrer||'direct');
+        sessionStorage.setItem('wccm_tagged_entry','1');
+        attributionKeys.forEach(function(k){sessionStorage.removeItem('wccm_'+k);});
+      }
       attributionKeys.forEach(function(k){var v=param(k);if(v)sessionStorage.setItem('wccm_'+k,v);});
       if(!sessionStorage.getItem('wccm_landing_page'))sessionStorage.setItem('wccm_landing_page',window.location.href);
       if(!sessionStorage.getItem('wccm_referrer'))sessionStorage.setItem('wccm_referrer',document.referrer||'direct');
@@ -34,7 +44,16 @@
     el.value=value;
   }
   function addAttribution(form){
-    attributionKeys.forEach(function(k){ensureHidden(form,k,attributionValue(k));});
+    var taggedEntry=false;
+    try{taggedEntry=sessionStorage.getItem('wccm_tagged_entry')==='1';}catch(e){}
+    attributionKeys.forEach(function(k){
+      var val=attributionValue(k);
+      // Other capture scripts may have populated a stale key on page load.
+      if(taggedEntry&&!val){
+        var existing=form.querySelector('input[name="'+k+'"]');
+        if(existing&&existing.type==='hidden')existing.value='';
+      }else ensureHidden(form,k,val);
+    });
     var landing='';var ref='';
     try{landing=sessionStorage.getItem('wccm_landing_page')||window.location.href;ref=sessionStorage.getItem('wccm_referrer')||document.referrer||'direct';}catch(e){landing=window.location.href;ref=document.referrer||'direct';}
     ensureHidden(form,'landing_page',landing);
