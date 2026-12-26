@@ -6,7 +6,7 @@ const CRM_ENDPOINT = 'https://grcrm.com/.netlify/functions/lead-inbound'
 const NOTE_SKIP = new Set([
   'form-name', 'form_name', 'company', 'wccm_hp', 'full_name', 'name', 'first_name', 'last_name',
   'email', 'phone', 'message', 'program_interest', 'submission_id', 'lead_submission_id',
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'cng_vid',
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'landing_page', 'conversion_page', 'source_path',
   'page_path', 'referrer', 'ip', 'user_agent',
 ])
@@ -28,13 +28,14 @@ function leadNote(data) {
   const answers = Object.entries(data)
     .filter(([key, value]) => !NOTE_SKIP.has(key) && text(value))
     .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${text(value)}`)
-  const source = ['utm_source', 'utm_medium', 'utm_campaign'].map((key) => text(data[key])).filter(Boolean)
+  const source = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].map((key) => text(data[key])).filter(Boolean)
+  const vid = text(data.cng_vid)
   const page = pagePath(data)
   return [
     'westcoastcapitalmortgage.com · ' + (text(data['form-name'] || data.form_name) || 'inquiry'),
     ['North Dakota','South Dakota','Vermont'].includes(text(data.property_state)) && 'Alternate lender review',
     [text(data.program_interest), ...answers].filter(Boolean).join(' · '),
-    [source.length && `Source: ${source.join(' / ')}`, page && `Page: ${page}`].filter(Boolean).join(' · '),
+    [source.length && `Source: ${source.join(' / ')}`, vid && `cng_vid: ${vid}`, page && `Page: ${page}`].filter(Boolean).join(' · '),
     text(data.message),
   ].filter(Boolean).join('\n')
 }
