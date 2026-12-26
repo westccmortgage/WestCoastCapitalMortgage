@@ -118,10 +118,51 @@ def update_strips() -> int:
     return changed
 
 
+SATELLITE_HOMES = [
+    Path(__file__).resolve().parent.parent / "californiamtg" / "index.html",
+    Path(__file__).resolve().parent.parent / "beforejumboloan" / "index.html",
+    Path(__file__).resolve().parent.parent / "kwestmortgage" / "index.html",
+]
+
+TRACKING_START = "<!-- WCCM-UNIFIED-TRACKING:start -->"
+TRACKING_END = "<!-- WCCM-UNIFIED-TRACKING:end -->"
+TRACKING_SNIPPET = (
+    TRACKING_START
+    + """
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K2X3X454');</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18417657219"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}gtag('js',new Date());gtag('config','AW-18417657219');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1144514885230362');fbq('track','PageView');</script>
+"""
+    + TRACKING_END
+)
+
+
+def update_satellites() -> int:
+    changed = 0
+    for path in SATELLITE_HOMES:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        orig = text
+        if TRACKING_START not in text and "GTM-K2X3X454" not in text and "</head>" in text:
+            text = text.replace("</head>", TRACKING_SNIPPET + "\n</head>", 1)
+        strip = build_strip(False)
+        if STRIP_RE.search(text):
+            text = STRIP_RE.sub(strip.strip(), text, count=1)
+        elif '<footer class="site-footer">' in text:
+            text = text.replace('<footer class="site-footer">', strip + '<footer class="site-footer">', 1)
+        if text != orig:
+            path.write_text(text, encoding="utf-8")
+            changed += 1
+    return changed
+
+
 def main() -> None:
     h = update_home()
     s = update_strips()
-    print(f"install_ai_funnel_ctas: home={h}, strips={s}")
+    sat = update_satellites()
+    print(f"install_ai_funnel_ctas: home={h}, strips={s}, satellites={sat}")
 
 
 if __name__ == "__main__":
