@@ -477,5 +477,14 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /programs.html /loans 301!
 /investor-loans/fix-and-flip /fix-and-flip-loans 301!
 
+# First-party white-label Instagram Bio showcase & tracked shortlinks
+/bio https://pegasuscng.com/go/bio/wccm 200!
+/links https://pegasuscng.com/go/bio/wccm 200!
+/ru/bio https://pegasuscng.com/go/bio/wccm-ru 200!
+/ru/links https://pegasuscng.com/go/bio/wccm-ru 200!
+/bio-ru https://pegasuscng.com/go/bio/wccm-ru 200!
+/cng-bio.css https://pegasuscng.com/cng-bio.css 200!
+/go/* https://pegasuscng.com/go/:splat 200!
+
 # Catch-all must remain last
 /* /404.html 404
