@@ -29,12 +29,23 @@ STRIP_START = "<!-- WCCM-AI-FUNNEL-STRIP:start -->"
 STRIP_END = "<!-- WCCM-AI-FUNNEL-STRIP:end -->"
 STRIP_RE = re.compile(re.escape(STRIP_START) + r".*?" + re.escape(STRIP_END), re.S)
 
-INVESTOR_PAGES = {"fix-and-flip-loans.html", "dscr-loans.html", "investor-loans.html"}
+INVESTOR_PAGES = {
+    "fix-and-flip-loans.html",
+    "dscr-loans.html",
+    "investor-loans.html",
+    "florida-dscr-loans.html",
+    "miami-dscr-foreign-national-loans.html",
+}
 ADVISOR_PAGES = {
     "bank-statement-loans.html",
     "non-qm-loans.html",
     "heloc.html",
     "florida.html",
+    "florida-bank-statement-loans.html",
+    "florida-condo-financing.html",
+    "florida-jumbo-loans.html",
+    "boca-raton-mortgage-loans.html",
+    "fort-lauderdale-broward-mortgage.html",
     "texas.html",
     "california-mortgage-locations.html",
 }
