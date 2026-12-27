@@ -309,7 +309,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <li><strong>$299/mo</strong><span>3 approved states</span></li>
         </ul>
         <p class="terms">First state included; each additional approved state is $50/mo (CA, FL, TX only). After you apply, we review your license, the brokerage’s authority in your state and your employment classification. Activation requires approval, a written compensation agreement and private portal consent. Applying is free, no card is required and billing is not active until final approval.</p>
-        <a class="apply" href="#conversation" data-mlo-choice="MLO membership review">Apply for membership review &rarr;</a>
+        <a class="apply" href="#mlo-application">Apply for membership review &rarr;</a>
       </div>
       <aside aria-label="OurMTG fictional file example">
         <small>OURMTG &nbsp; / &nbsp; FICTIONAL FILE 01</small>
@@ -321,6 +321,82 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </aside>
     </div>
   </section>
+  <section id="mlo-application" aria-labelledby="apply-title" style="scroll-margin-top:110px;padding:32px 16px;background:#eff5f9">
+  <div class="partner-form" data-clarity-mask="true" style="max-width:700px;margin:auto">
+    <span class="eyebrow">MLO QUALIFICATION · CA / FL / TX</span>
+    <h2 id="apply-title" style="font-size:clamp(24px,4vw,34px);line-height:1.16;margin:12px 0;color:#0b2345">Apply for a membership review</h2>
+    <form id="individual-review" method="post" action="/.netlify/functions/mlo-application" autocomplete="off">
+      <label for="individual-id">Enter your individual NMLS ID</label>
+      <input id="individual-id" inputmode="numeric" pattern="[1-9][0-9]{0,8}" maxlength="9" type="text" required aria-describedby="id-help">
+      <p id="id-help">Use your own number, not your company’s. No payment or card is required.</p>
+      <button id="next-details" type="button">Continue &rarr;</button>
+      <div id="individual-details" hidden>
+        <label for="legal-name">Name as shown in NMLS</label>
+        <input id="legal-name" type="text" minlength="2" maxlength="120" required disabled>
+        <label for="work-email">Work email</label>
+        <input id="work-email" type="email" maxlength="254" required disabled>
+        <fieldset><legend>Select one or more states for review</legend>
+          <label><input type="checkbox" value="CA" disabled> CA</label>
+          <label><input type="checkbox" value="FL" disabled> FL</label>
+          <label><input type="checkbox" value="TX" disabled> TX</label>
+        </fieldset>
+        <p>WCCM will check your identity, license and eligibility in each state and contact you about this request. Applying does not reserve a price, grant sponsorship or authorize origination. Required regulatory approvals must be in effect before you conduct business.</p>
+        <button type="submit" disabled>Submit for qualification review</button>
+      </div>
+    </form>
+    <p role="status" tabindex="-1" id="review-result"></p>
+    <noscript>Please enable JavaScript to submit a secure application.</noscript>
+  </div>
+</section>
+<style>
+#individual-review input:not([type=checkbox]){width:100%;box-sizing:border-box;display:block;border:1px solid #8195ad;border-radius:5px;padding:12px;font-size:17px;margin:6px 0 16px}
+#individual-review label,#individual-review legend{font-weight:650;color:#0b2345}
+#individual-review fieldset{border:0;padding:0;margin:16px 0}
+#individual-review fieldset label{display:inline-flex;align-items:center;gap:7px;padding:12px 14px 12px 0}
+#individual-review input[type=checkbox]{width:20px;height:20px}
+#individual-review p,#review-result{font-size:15px;line-height:1.5;margin:12px 0}
+#individual-review button{background:#0b4487;color:white;border:0;border-radius:5px;padding:15px;font-size:16px;cursor:pointer;min-height:48px;width:100%}
+#individual-review [hidden],#individual-review[hidden]{display:none!important}
+</style>
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id), f=byId('individual-review'), id=byId('individual-id'), detail=byId('individual-details'), next=byId('next-details'), result=byId('review-result')
+ const controls=detail.querySelectorAll('input,button')
+ let busy=false
+ function validate(){
+   id.setCustomValidity(/^[1-9][0-9]{0,8}$/.test(id.value)&&id.value!=='2817729'?'':'Enter your individual NMLS number in digits, without spaces or a company ID.')
+   return id.reportValidity()
+ }
+ function reveal(){
+   if(!validate()||busy)return
+   detail.hidden=false
+   next.hidden=true
+   controls.forEach(el=>el.disabled=false)
+   byId('legal-name').focus()
+ }
+ next.onclick=reveal
+ id.oninput=()=>{id.setCustomValidity('');detail.hidden=true;next.hidden=false;controls.forEach(el=>el.disabled=true);result.textContent=''}
+ f.onsubmit=async e=>{
+   e.preventDefault()
+   if(busy||!validate())return
+   if(detail.hidden)return reveal()
+   const states=Array.from(detail.querySelectorAll('input:checked'),x=>x.value)
+   if(!states.length){result.textContent='Select at least one state.';result.focus();return}
+   const payload={nmls:id.value,name:byId('legal-name').value.trim(),email:byId('work-email').value.trim(),states}
+   busy=true;id.disabled=true;controls.forEach(el=>el.disabled=true);result.textContent='Submitting securely…'
+   try{
+     const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',credentials:'omit'})
+     if(r.status!==202||(await r.json()).received!==true)throw Error()
+     f.reset();f.hidden=true
+     result.textContent='Request received for manual review. We will contact you by email. No payment was taken.'
+   }catch{
+     result.textContent='We could not confirm receipt. Check your details and try again later.'
+     busy=false;id.disabled=false;controls.forEach(el=>el.disabled=false)
+   }
+   result.focus()
+ }
+})()
+</script>
   <section class="partner-audience">
     <div class="wrap">
       <div class="partner-section-heading"><div><span class="eyebrow">WHO THIS IS FOR</span><h2>A focused platform for people serious about mortgage.</h2></div><p>We are building a high-accountability group around strong client work—not an anonymous call center or a one-size-fits-all sales floor.</p></div>
@@ -369,6 +445,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <section class="partner-conversation" id="conversation">
     <div class="wrap partner-conversation-grid">
       <div><span class="eyebrow">REQUEST A PRIVATE CONVERSATION</span><h2>Let&rsquo;s see if there is a real fit.</h2><p>Share a little about your experience and what you want from your next mortgage platform. We will contact you directly—no automated recruiting sequence.</p><div class="partner-direct"><span>Prefer to speak now?</span><a href="tel:3106865053">310-686-5053</a></div></div>
+      <div><p>Applying as an MLO? <a href="#mlo-application">Start with your individual NMLS ID</a>.</p>
       <form class="partner-form" name="mortgage-partner-inquiry" method="POST" data-netlify="true" data-ack>
         <input type="hidden" name="form-name" value="mortgage-partner-inquiry">
         <!-- Attribution: script.js fills these at submit time, but Netlify only keeps
@@ -393,7 +470,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <label>Primary market<input name="market" type="text" placeholder="State or region (MLOs include state)" required></label>
           <label>Current role<select name="role" required><option value="" selected disabled>Select one</option><option>Licensed Loan Officer</option><option>New or Aspiring Loan Officer</option><option>Real Estate Professional</option><option>Processor or Operations</option><option>Other</option></select></label>
           <label>Licensed?<select name="licensed" required><option value="" selected disabled>Select one</option><option>Yes</option><option>No</option><option>In progress</option></select></label>
-          <label>Individual NMLS ID <span id="nmls-note">Required for licensed originators and membership review</span><input name="nmls" type="text" inputmode="numeric" pattern="[0-9]+" title="Enter your individual NMLS number using digits only"></label>
+          <label>Individual NMLS ID <span id="nmls-note">Required for licensed originator inquiries except demos</span><input name="nmls" type="text" inputmode="numeric" pattern="[0-9]+" title="Enter your individual NMLS number using digits only"></label>
           <div class="wide">
             <span style="display:block;font-size:.85rem;font-weight:600;color:#0b2345">Target membership states (CA · FL · TX) <span style="font-weight:400;color:#4b627d">(optional — helps size review)</span></span>
             <input type="hidden" name="target_states" id="target-states-hidden" value="">
@@ -404,13 +481,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </div>
           </div>
           <label>Mortgage experience<select name="experience" required><option value="" selected disabled>Select one</option><option>New to mortgage</option><option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>10+ years</option></select></label>
-          <label class="wide">What would you like to discuss?<select name="priority" required><option value="" selected disabled>Select one</option><option>OurMTG demo</option><option>MLO membership review</option><option>Loan programs and lender access</option><option>Scenario and underwriting support</option><option>Marketing and referral growth</option><option>Technology and client tools</option><option>Leadership and team access</option></select></label>
+          <label class="wide">What would you like to discuss?<select name="priority" required><option value="" selected disabled>Select one</option><option>OurMTG demo</option><option>Loan programs and lender access</option><option>Scenario and underwriting support</option><option>Marketing and referral growth</option><option>Technology and client tools</option><option>Leadership and team access</option></select></label>
           <label class="wide">Anything else we should know? Please omit borrower information. <span>(optional)</span><textarea name="message" rows="4"></textarea></label>
         </div>
         <button type="submit">REQUEST A PRIVATE CONVERSATION &rarr;</button>
         <p class="partner-form-note">Private inquiry. Your information is used only to respond to this request.</p>
         <p class="form-ok partner-form-note success" hidden>Thank you. We received your information and will contact you directly.</p>
-      </form>
+      </form></div>
     </div>
   </section>
 </main>
@@ -424,11 +501,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   if(!form)return;
   var fields=form.elements, choice=fields.priority, role=fields.role;
   function update(){
-    var apply=choice.value==='MLO membership review', demo=choice.value==='OurMTG demo';
-    var required=apply||role.value==='Licensed Loan Officer';
+    var demo=choice.value==='OurMTG demo';
+    var required=!demo&&role.value==='Licensed Loan Officer';
     fields.nmls.required=required;
-    document.getElementById('nmls-note').textContent=required?'Required for licensed originators and membership review':'Optional';
-    form.querySelector('button[type="submit"]').textContent=apply?'REQUEST MEMBERSHIP REVIEW →':demo?'REQUEST OURMTG DEMO →':'REQUEST A PRIVATE CONVERSATION →';
+    document.getElementById('nmls-note').textContent=required?'Required for licensed originators':'Optional';
+    form.querySelector('button[type="submit"]').textContent=demo?'REQUEST OURMTG DEMO →':'REQUEST A PRIVATE CONVERSATION →';
   }
   document.querySelectorAll('[data-mlo-choice]').forEach(function(link){
     link.addEventListener('click',function(){
