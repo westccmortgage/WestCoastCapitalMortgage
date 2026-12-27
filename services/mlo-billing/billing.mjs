@@ -7,9 +7,14 @@ import { createSqliteStore, memberSnapshot } from './store.mjs'
 export { SUPPORT_EMAIL }
 
 // Commercial decision 2026-12-26 PT. No file fee in any Stripe request.
-export const tariff=Object.freeze({baseCents:12900,extraStateCents:5000,
-  separateFundedFileCents:49500,automaticFileBilling:false})
+export const tariff=Object.freeze({foundingBaseCents:9900,baseCents:19900,extraStateCents:5000,
+  separateFundedFileCents:19500,automaticFileBilling:false})
 export const ALLOWED_STATES=Object.freeze(['CA','FL','TX'])
+const assigned=m=>Number.isSafeInteger(m.approval_number) && m.approval_number>0
+const founder=m=>assigned(m) && m.approval_number<=100 && !m.founding_ended && m.status!=='canceled'
+const tierPrices=(env,m)=>founder(m)
+  ? [env.FOUNDING_PRICE_1,env.FOUNDING_PRICE_2,env.FOUNDING_PRICE_3]
+  : [env.PRICE_1,env.PRICE_2,env.PRICE_3]
 const home = 'https://westcoastcapitalmortgage.com/partner-with-us.html#mlo'
 const ok = (test, status = 503) => { if (!test) throw Object.assign(new Error('closed'), { status }) }
 const id = (x, prefix) => typeof x === 'string' && new RegExp('^'+prefix+'_[a-zA-Z0-9]+$').test(x)
@@ -18,9 +23,9 @@ const json = (status, value = {}) => Response.json(value, { status, headers: {
   'Cache-Control':'private, no-store', 'Referrer-Policy':'no-referrer'
 }})
 
-export function monthlyCentsForCount(count) {
+export function monthlyCentsForCount(count, founding=false) {
   ok(Number.isInteger(count) && count>=1 && count<=3, 400)
-  return tariff.baseCents+(count-1)*tariff.extraStateCents
+  return (founding ? tariff.foundingBaseCents : tariff.baseCents)+(count-1)*tariff.extraStateCents
 }
 
 // Exact Stripe monthly billing cycle anchor calculation (calendar month with end-of-month clamping).
@@ -45,10 +50,10 @@ export function stripeNextMonthlyRenewalLabel(nowSeconds) {
 }
 
 // Exact pre-checkout consent wording from MEMBERSHIP-TERMS.md.
-export function renderConsentWording({ states, monthlyCents, nextRenewalLabel }) {
+export function renderConsentWording({ states, monthlyCents, nextRenewalLabel, founding=false }) {
   ok(Array.isArray(states) && states.length>=1 && states.length<=3 &&
      states.every(s=>ALLOWED_STATES.includes(s)), 400)
-  const expected=monthlyCentsForCount(states.length)
+  const expected=monthlyCentsForCount(states.length,founding)
   ok(monthlyCents===expected, 400)
   const renewal=String(nextRenewalLabel||'').trim()
   ok(renewal.length>=6 && renewal.length<=80 && !/[[\]{}]/.test(renewal), 400)
@@ -61,7 +66,8 @@ export function renderConsentWording({ states, monthlyCents, nextRenewalLabel })
       `next renewal on ${renewal} until I cancel. I can stop renewal through ` +
       `the billing portal or by emailing ${SUPPORT_EMAIL} before renewal. ` +
       `I agree to the linked membership terms and refund policy. ` +
-      `This authorization covers membership only and excludes any funded-file fee.`,
+      `This authorization covers membership only and excludes any funded-file fee and processing.` +
+      (founding ? ` My $99 first-state rate ends when my subscription ends.` : ""),
     buttonLabel: `Pay $${monthlyUsd} and start monthly membership`,
     monthlyUsd,
     stateList,
@@ -86,7 +92,7 @@ export function ledger(path) {
       price TEXT NOT NULL, monthly_cents INTEGER NOT NULL,
       attempt TEXT UNIQUE, started INTEGER, expires INTEGER, reserved_consent TEXT,
       subscription TEXT UNIQUE, status TEXT, cancel_at INTEGER,
-      version INTEGER NOT NULL DEFAULT 0
+      approval_number INTEGER, founding_ended INTEGER DEFAULT 0, version INTEGER NOT NULL DEFAULT 0
     ) STRICT;
     CREATE TABLE IF NOT EXISTS approved_states(
       subject TEXT NOT NULL REFERENCES members(subject),
@@ -304,16 +310,16 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
   }
 
   function releaseGatesOpen() {
-    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
+    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3,env.FOUNDING_PRICE_1,env.FOUNDING_PRICE_2,env.FOUNDING_PRICE_3]
     return Boolean(
       env.CHECKOUT==='enabled' && env.STRIPE_APPROVED==='yes' &&
       env.LEGAL_APPROVED==='yes' && env.TARIFF_APPROVED==='yes' &&
-      env.STRIPE_REVIEW_REF?.trim() && env.TERMS?.trim() &&
+      env.STRIPE_REVIEW_REF?.trim() && env.TERMS==='WCCM-MLO-2026-12-27' &&
       id(env.PORTAL,'bpc') && id(env.ACCOUNT,'acct') &&
       env.RUNTIME==='production' && env.MERCHANT==='WCCM' &&
       /^rk_live_[A-Za-z0-9]{16,}$/.test(env.RESTRICTED_KEY || '') &&
       /^whsec_[A-Za-z0-9]{16,}$/.test(env.SIGNING_SECRET || '') &&
-      prices.every(p=>id(p,'price')) && new Set(prices).size===3
+      prices.every(p=>id(p,'price')) && new Set(prices).size===6
     )
   }
 
@@ -333,11 +339,13 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     ok(account.id===env.ACCOUNT && account.object==='account')
   }
   async function allowed(m,now) {
+    ok(releaseGatesOpen())
+    ok(assigned(m),403)
     ok(env.CHECKOUT==='enabled' && env.STRIPE_APPROVED==='yes' &&
        env.LEGAL_APPROVED==='yes' && env.TARIFF_APPROVED==='yes' &&
        env.STRIPE_REVIEW_REF?.trim() && env.TERMS?.trim() &&
        id(env.PORTAL,'bpc'))
-    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
+    const prices=tierPrices(env,m)
     ok(prices.every(p=>id(p,'price')) && new Set(prices).size===3)
     const states=await store.getApprovedStates(m.subject)
     const until=m.expires || now+3600
@@ -345,7 +353,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
        states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
          s.entity_ref.trim() && s.reviewed_at>0 && s.reviewed_at<=m.consent_at &&
          s.valid_until>until),403)
-    const cents=monthlyCentsForCount(states.length)
+    const cents=monthlyCentsForCount(states.length,founder(m))
     ok(m.consent_states===states.map(s=>s.state).join(',') &&
        m.approval_ref.trim() && m.eligibility_until>until && m.consent_ref.trim() &&
        m.consent_at>0 && m.consent_at<=now && m.terms===env.TERMS &&
@@ -359,7 +367,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
   // GET /billing/me — private portal status view
   async function me(m) {
     const now=clock()
-    const gatesOpen=releaseGatesOpen()
+    const gatesOpen=releaseGatesOpen() && assigned(m)
     const [states, pendingStateChanges, manualCancelRequests, notifications] = await Promise.all([
       store.getApprovedStates(m.subject),
       store.listStateChanges(m.subject),
@@ -367,16 +375,16 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
       store.listNotifications(m.subject)
     ])
     const stateCodes=states.map(s=>s.state)
-    const validStates=states.length>=1 && states.length<=3 &&
+    const validStates=assigned(m) && !!m.approval_ref?.trim() && m.eligibility_until>now+3600 && states.length>=1 && states.length<=3 &&
       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
-        s.entity_ref.trim() && s.reviewed_at>0 && s.valid_until>now+3600)
-    const monthlyCents=validStates ? monthlyCentsForCount(states.length) : null
+        s.entity_ref.trim() && s.reviewed_at>0 && s.reviewed_at<=now && s.valid_until>now+3600)
+    const monthlyCents=validStates ? monthlyCentsForCount(states.length,founder(m)) : null
     const nextRenewalTimestamp=stripeNextMonthlyRenewalTimestamp(now)
     const nextRenewalLabel=stripeNextMonthlyRenewalLabel(now)
     const consentPrompt=validStates
-      ? renderConsentWording({ states: stateCodes, monthlyCents, nextRenewalLabel })
+      ? renderConsentWording({ states: stateCodes, monthlyCents, nextRenewalLabel, founding:founder(m) })
       : null
-    const termsVersion=env.TERMS?.trim() || 'WCCM-MLO-2026-12-26-draft'
+    const termsVersion=env.TERMS?.trim() || 'WCCM-MLO-2026-12-27-draft'
     const consentValid=Boolean(
       validStates &&
       m.approval_ref?.trim() &&
@@ -390,6 +398,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     )
     return json(200, {
       storage: store.kind,
+      founding: founder(m), pricingAssigned: assigned(m),
       approvedStates: states.map(s=>({ state: s.state, reviewedAt: s.reviewed_at, validUntil: s.valid_until })),
       eligibilityUntil: m.eligibility_until,
       monthlyCents,
@@ -429,6 +438,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
   // STRICTLY BLOCKED whenever billing release gates are closed!
   async function recordConsent(m, req) {
     ok(releaseGatesOpen(), 503)
+    ok(assigned(m),403)
     const body=await readJsonBody(req)
     ok(body?.confirmed===true, 400)
     ok(!m.subscription && !m.status, 409)
@@ -444,8 +454,8 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     ok(requestedCodes.join(',')===dbCodes.join(','), 403)
     const activeTerms=env.TERMS?.trim() || ''
     ok(activeTerms.length>0 && body.terms===activeTerms, 403)
-    const monthlyCents=monthlyCentsForCount(states.length)
-    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
+    const monthlyCents=monthlyCentsForCount(states.length,founder(m))
+    const prices=tierPrices(env,m)
     const targetPrice=prices[states.length-1]
     ok(id(targetPrice,'price'), 503)
     const expectedRenewal=stripeNextMonthlyRenewalLabel(now)
@@ -459,13 +469,11 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     const providedRenewal=String(body.nextRenewalLabel || '').trim()
     ok(allowedRenewals.has(providedRenewal), 400)
     const rendered=renderConsentWording({
-      states: dbCodes,
+      states: dbCodes, founding:founder(m),
       monthlyCents,
       nextRenewalLabel: providedRenewal
     })
-    if (typeof body.exactWording === 'string') {
-      ok(body.exactWording.trim()===rendered.exactWording, 400)
-    }
+    ok(body.exactWording===rendered.exactWording,400)
     const consentRef='cns_'+randomUUID().replace(/-/g,'')
     await store.recordConsentAtomic({
       consentRef,
@@ -491,6 +499,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
 
   // POST /billing/state-change — stores proposed change in separate review table.
   async function requestStateChange(m, req) {
+    ok(assigned(m),403)
     const body=await readJsonBody(req)
     const requested=parseStates(body?.states)
     const current=(await store.getApprovedStates(m.subject)).map(s=>s.state)
@@ -499,7 +508,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     ok(!/\b\d{3}-\d{2}-\d{4}\b/.test(note), 400)
     const now=clock()
     const changeId='chg_'+randomUUID().replace(/-/g,'')
-    const proposedMonthlyCents=monthlyCentsForCount(requested.length)
+    const proposedMonthlyCents=monthlyCentsForCount(requested.length,founder(m))
     await store.insertStateChangeAtomic({
       id: changeId,
       subject: m.subject,

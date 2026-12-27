@@ -111,7 +111,11 @@
       $('proposed-tier-preview').textContent = 'Select 1–3 states to preview monthly tier.'
       return
     }
-    const usd = 129 + (selected.length - 1) * 50
+    if (!currentData?.pricingAssigned) {
+      $('proposed-tier-preview').textContent = 'Awaiting individual pricing review.'
+      return
+    }
+    const usd = (currentData.founding ? 99 : 199) + (selected.length - 1) * 50
     $('proposed-tier-preview').textContent = `Proposed scope: ${selected.join(', ')} → $${usd}/month (effective at next renewal after review & fresh consent).`
   }
 
