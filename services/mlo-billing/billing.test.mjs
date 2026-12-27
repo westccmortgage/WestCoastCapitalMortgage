@@ -1,0 +1,192 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHmac as sign } from 'node:crypto'
+import { identity } from './server.mjs'
+import { billing, ledger } from './billing.mjs'
+
+const now=1800000000
+function fixture() {
+  const db=ledger(':memory:')
+  db.prepare('INSERT INTO members(subject,customer,state,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run('member','cus_Fake','CA',now+7200,'approval','v1',now-10,'record','price_Fake',7777)
+  const env={ACCOUNT:'acct_Fake',MERCHANT:'WCCM',RUNTIME:'production',RESTRICTED_KEY:['rk','live','x'.repeat(24)].join('_'),
+    SIGNING_SECRET:'whsec_'+'y'.repeat(24),STRIPE_APPROVED:'yes',LEGAL_APPROVED:'yes',
+    STRIPE_REVIEW_REF:'mock',TARIFF_APPROVED:'yes',TERMS:'v1',PRICE:'price_Fake',
+    MONTHLY_CENTS:'7777',PORTAL:'bpc_Fake',CHECKOUT:'enabled'}
+  const row=()=>db.prepare('SELECT * FROM members').get()
+  const price={id:env.PRICE,unit_amount:7777,currency:'usd',active:true,livemode:true,
+    billing_scheme:'per_unit',recurring:{interval:'month',interval_count:1,usage_type:'licensed'}}
+  const sub={id:'sub_Fake',customer:'cus_Fake',livemode:true,status:'active',
+    items:{data:[{price,quantity:1}]}}
+  const calls=[]
+  const state={env,row,db,price,sub,calls,user:'member',time:now}
+  const transport=async(url,opts)=>{
+    const path=new URL(url).pathname
+    calls.push({path,key:opts.headers['Idempotency-Key'],data:Object.fromEntries(opts.body||[])})
+    if(path==='/v1/account')return Response.json({id:'acct_Fake',object:'account'})
+    if(path==='/v1/prices/price_Fake')return Response.json(price)
+    if(path==='/v1/billing_portal/configurations/bpc_Fake')return Response.json({
+      id:env.PORTAL,livemode:true,active:true,features:{subscription_cancel:{enabled:true,mode:'at_period_end'},
+      subscription_update:{enabled:false}}})
+    if(path==='/v1/checkout/sessions'){
+      if(state.timeout)throw Error('ambiguous')
+      return Response.json({livemode:true,customer:sub.customer,mode:'subscription',status:'open',url:'https://checkout.stripe.com/example'})
+    }
+    if(path==='/v1/subscriptions/sub_Fake'){
+      if(state.outage)return new Response('',{status:500})
+      return Response.json({...sub,metadata:{wccm_attempt:row().attempt}})
+    }
+    if(path==='/v1/billing_portal/sessions')return Response.json({
+      livemode:true,customer:sub.customer,url:'https://billing.stripe.com/example'})
+    throw Error('Unexpected dependency')
+  }
+  const handle=billing({db,env,clock:()=>state.time,authenticate:async()=>state.user,transport})
+  state.post=(path='checkout',body,headers={})=>handle(new Request('https://westcoastcapitalmortgage.com/billing/'+path,{
+    method:'POST',body,headers:{origin:'https://westcoastcapitalmortgage.com',authorization:'Bearer dummy',...headers}}))
+  state.event=(id='evt_One',delta=0,suffix='',change={})=>{
+    const raw=JSON.stringify({object:'event',id,type:'customer.subscription.updated',livemode:true,
+      data:{object:{object:'subscription',id:sub.id,customer:'cus_Fake',status:'active'}},...change})
+    const t=now+delta
+    const sig=sign('sha256',env.SIGNING_SECRET).update(t+'.'+raw).digest('hex')
+    return state.post('webhook',raw+suffix,{'stripe-signature':'t='+t+',v1='+sig})
+  }
+  return state
+}
+test('all mandatory gates fail closed without Stripe traffic',async()=>{
+  const f=fixture()
+  for(const key of Object.keys(f.env)){
+    const v=f.env[key]
+    delete f.env[key]
+    assert.notEqual((await f.post()).status,200,key)
+    f.env[key]=v
+  }
+  assert.equal(f.calls.length,0)
+})
+test('no browser identity, amount or cross-site overrides',async()=>{
+  const f=fixture()
+  assert.equal((await f.post('checkout','{"price":"bad"}')).status,403)
+  assert.equal((await f.post('checkout',undefined,{origin:'https://example.org'})).status,403)
+  f.user='stranger'
+  assert.equal((await f.post()).status,403)
+  f.user=null
+  assert.equal((await f.post()).status,401)
+  assert.equal(f.calls.length,0)
+})
+test('eligibility and versioned consent required',async()=>{
+  const f=fixture()
+  f.env.TERMS='v2'
+  assert.equal((await f.post()).status,403)
+  f.env.TERMS='v1'
+  f.time+=7200
+  assert.equal((await f.post()).status,403)
+  assert.equal(f.calls.length,0)
+})
+test('reject wrong Stripe interval, amount or currency',async()=>{
+  for(const change of [{unit_amount:999},{currency:'eur'},{recurring:{interval:'year'}},{active:false}]){
+    const f=fixture()
+    Object.assign(f.price,change)
+    assert.equal((await f.post()).status,503)
+    assert.equal(f.calls.length,2)
+  }
+})
+test('parallel checkout uses one idempotency key, single monthly line and opaque metadata',async()=>{
+  const f=fixture()
+  const responses=await Promise.all([f.post(),f.post()])
+  assert.deepEqual(responses.map(x=>x.status),[200,200])
+  const sessions=f.calls.filter(x=>x.path==='/v1/checkout/sessions')
+  assert.equal(sessions.length,2)
+  assert.equal(sessions[0].key,sessions[1].key)
+  assert.deepEqual(sessions[0].data,sessions[1].data)
+  assert.equal(sessions[0].data['line_items[0][price]'],'price_Fake')
+  assert.equal(sessions[0].data['subscription_data[metadata][wccm_attempt]'],f.row().attempt)
+  assert.doesNotMatch(JSON.stringify(sessions),/line_items\[1\]|email|ssn|nmls|file_fee|borrower|document/i)
+})
+test('ambiguous failure reuses reservation then blocks after expiration',async()=>{
+  const f=fixture()
+  f.timeout=true
+  assert.equal((await f.post()).status,503)
+  const token=f.row().attempt
+  f.timeout=false
+  assert.equal((await f.post()).status,200)
+  assert.equal(f.row().attempt,token)
+  f.time+=3700
+  assert.equal((await f.post()).status,409)
+})
+test('raw body verification, time tolerance, live mode, account scope',async()=>{
+  const f=fixture()
+  for(const args of [[0,' '],[-301],[301],[0,'',{livemode:false}],[0,'',{account:'acct_other'}]])
+    assert.equal((await f.event('evt_One',...args)).status,400)
+  assert.equal(f.calls.length,0)
+})
+test('webhook retries on failure and deduplicates after commit',async()=>{
+  const f=fixture()
+  await f.post()
+  f.outage=true
+  assert.equal((await f.event()).status,502)
+  f.outage=false
+  assert.equal((await f.event()).status,200)
+  assert.equal((await f.event()).status,200)
+  assert.equal(f.row().version,1)
+  assert.equal(f.db.prepare('SELECT count(*) n FROM reviews').get().n,1)
+  assert.equal((await f.post()).status,409)
+})
+test('transaction rolls back receipt if queue write fails',async()=>{
+  const f=fixture()
+  await f.post()
+  f.db.exec("CREATE TRIGGER fail BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT,'failure'); END")
+  assert.equal((await f.event()).status,503)
+  assert.equal(f.row().version,0)
+  f.db.exec('DROP TRIGGER fail')
+  assert.equal((await f.event()).status,200)
+  assert.equal(f.row().version,1)
+})
+test('portal targets own subscription even when sales disabled, no late reactivation',async()=>{
+  const f=fixture()
+  assert.equal((await f.post('cancel')).status,409)
+  await f.post()
+  await f.event()
+  f.env.CHECKOUT='off'
+  f.env.TARIFF_APPROVED='no'
+  assert.equal((await f.post('cancel')).status,200)
+  assert.equal(f.calls.at(-1).data['flow_data[subscription_cancel][subscription]'],'sub_Fake')
+  f.sub.cancel_at_period_end=true
+  f.sub.current_period_end=now+999
+  await f.event('evt_Two')
+  assert.equal(f.row().cancel_at,now+999)
+  f.sub.status='canceled'
+  await f.event('evt_Three')
+  f.sub.status='active'
+  await f.event('evt_Late')
+  assert.equal(f.row().status,'canceled')
+  assert.equal((await f.post('cancel')).status,409)
+})
+test('mismatched subscription goes to manual review',async()=>{
+  const f=fixture()
+  await f.post()
+  f.sub.items.data[0].quantity=2
+  await f.event()
+  assert.equal(f.row().status,'review')
+  assert.equal(f.row().subscription,null)
+})
+
+test('wrong connected merchant cannot create checkout',async()=>{
+  const f=fixture()
+  f.env.ACCOUNT='acct_Another'
+  assert.equal((await f.post()).status,503)
+  assert.deepEqual(f.calls.map(x=>x.path),['/v1/account'])
+})
+test('identity comes from verified Auth, not client metadata',async()=>{
+  const env={AUTH_ORIGIN:'https://example.supabase.co',AUTH_PUBLIC_KEY:'sb_publishable_example'}
+  const user={id:'00000000-1111-2222-3333-444444444444',email_confirmed_at:'2026-01-01',role:'authenticated'}
+  const auth=identity(env,async (url,opts)=>{
+    assert.equal(url,env.AUTH_ORIGIN+'/auth/v1/user')
+    assert.equal(opts.redirect,'error')
+    return Response.json(user)
+  })
+  assert.equal(await auth('Bearer dummy'),user.id)
+  user.is_anonymous=true
+  assert.equal(await auth('Bearer dummy'),null)
+  user.is_anonymous=false
+  user.email_confirmed_at=null
+  assert.equal(await auth('Bearer dummy'),null)
+})
