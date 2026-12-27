@@ -1,0 +1,7 @@
+# WCCM MLO staff review
+
+Production entry /staff/mlo on the canonical WCCM domain only. Direct Supabase Auth with existing email/password and verified TOTP. Access token in memory only. Each request checks user identity, session, MFA and current WCCM role. Log out when finished. No tracking or payments. The data API is POST /staff/mlo/review. Keep the HTML and page.mjs in sync by exporting the exact inbox.html string as page.
+
+Node 24. From this folder run `node preview.mjs /tmp/inbox.html` for the offline synthetic walkthrough. No network, database, login or storage. With @electric-sql/pglite available in the development environment run `node --test review.test.mjs`. Never run the test fixture SQL on a hosted project.
+
+The application intake remains unchanged. One decision per submission and state at a time. A documents decision opens an internal task, with no email. Only a fresh human decision can close that state. Keep the reason and official evidence in the approved restricted file under the reference entered here. Check order is fixed: identity, license type/status, individual, company, sponsorship eligibility, regulatory clearance. Compare repeat NMLS submissions manually. An internal approval cannot write to qualification, reserve a price, change sponsorship, grant access or initiate checkout. Existing final qualification, terms, payment and regulatory controls still apply.

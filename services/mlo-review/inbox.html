@@ -1,0 +1,154 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WCCM · Заявки MLO</title>
+<style>
+[hidden]{display:none!important}#login{max-width:440px;margin:8vh auto}#login input{width:100%;margin:6px 0 14px}*{box-sizing:border-box}body{margin:0;background:#eff3f6;color:#112a42;font:16px/1.45 system-ui,sans-serif}header{background:#102c44;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}header b{font: bold 25px Georgia;letter-spacing:2px}small,.muted{color:#506477;font-size:14px}aside{text-align:center;background:#fff0cd;padding:10px 16px;color:#654317}main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:32% 1fr;gap:18px}article,nav,dialog{background:white;border-radius:16px;border:1px solid #dbe1e6;padding:22px;min-width:0;overflow-wrap:anywhere}nav{padding:14px;align-self:start}h1,h2,h3,p{margin:0 0 10px}h1{font-size:24px}h2{font-size:20px}h3{margin-top:20px;font-size:16px}button,input,select{font:inherit;color:inherit;border-radius:8px;padding:10px;border:1px solid #bacad5;background:white;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#077b72}nav button{display:block;text-align:left;width:100%;margin-top:10px;border:1px solid #e3ebef;padding:14px}button[aria-pressed=true]{border-color:#137769;background:#eaf7f3;color:#065649}strong{color:#08685d}label{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #e6edf0}input[type=checkbox]{accent-color:#07796a;width:20px;height:20px;flex:none}input[type=text],select{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.primary{background:#03695f;color:white;font-weight:600;padding:12px 18px;border:0}button:disabled{opacity:.5;cursor:default}dialog{width:min(440px,92%);color:#112a42}dialog::backdrop{background:#102c4499}#events p{padding-left:12px;border-left:3px solid #159484}#error{text-align:center;color:#952d13}.tag{font-size:12px;letter-spacing:1px;font-weight:700;color:#146c64}
+@media(max-width:740px){main{display:block;margin:12px auto;padding:0 10px}nav{margin-bottom:10px;max-height:240px;overflow:auto}article{padding:15px}header{padding:14px;font-size:13px}header b{font-size:20px}}
+</style>
+<header><b>WCCM</b><span>Проверка MLO &nbsp; / &nbsp; CA · FL · TX</span></header>
+<aside hidden id="demo">ДЕМО · Вымышленные заявки. Изменения исчезнут при перезагрузке. Никаких писем и платежей.</aside>
+<article id="login">
+<h1>Вход для сотрудников</h1><p>Используйте действующую учётную запись WCCM и код из приложения-аутентификатора.</p>
+<form id="signin" method="post">
+<div id="credentials"><label for="mail">Рабочая почта</label><input type="email" autocomplete="username" required id="mail">
+<label for="pass">Пароль</label><input type="password" autocomplete="current-password" required id="pass"></div>
+<div hidden id="second"><label for="otp">Код двухфакторной защиты</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled required></div>
+<button class="primary" id="enter">Продолжить</button></form></article>
+<p id="error" role="alert"></p>
+<main hidden id="desk"><nav><div class="row"><h2>Заявки MLO</h2><button id="exit">Выйти</button></div><div id="queue"></div></nav>
+<article id="detail" hidden>
+<div class="tag" id="number"></div><h1 id="name"></h1><p id="email"></p>
+<p id="repeat" hidden>Есть ещё заявка с этим NMLS. Сверьте личность и контакты.</p>
+<div class="row" id="states"></div>
+<p class="muted">Проверяйте по официальной записи NMLS через доступ компании. Номер сам по себе не подтверждает лицензию.</p>
+<form id="form"><div id="checks"></div>
+<h3><label for="ref">Внутренний номер проверки</label></h3>
+<input id="ref" type="text" pattern="[A-Za-z][A-Za-z0-9_\-]{3,47}" maxlength="48" placeholder="Например, REV-2041" required autocomplete="off">
+<small>Только код записи. Без персональных данных и документов.</small>
+<h3><label for="action">Решение по штату</label></h3>
+<select required id="action"><option value="">Выберите решение</option><option value="documents">Запросить документы</option><option value="reject">Отклонить</option><option value="approve">Одобрить проверку</option></select>
+<div class="row"><button class="primary" id="next">Проверить решение →</button></div>
+</form>
+<small>Запрос документов останется внутренней задачей. Решение не активирует членство, спонсорство или оплату.</small>
+<h3>Журнал решений</h3><div id="events"></div></article></main>
+<dialog id="confirm"><h2 id="summary"></h2><p id="who"></p><p>Я лично проверил заявку и подтверждаю решение. После одобрения или отказа запись закрывается.</p><div class="row"><button id="back">Назад</button><button id="save" class="primary">Подтверждаю</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const labels=['NMLS ID и имя совпадают','Тип и статус лицензии проверены','Участник вправе работать в этом штате','Лицензия WCCM подходит для этого штата','Допустимость sponsorship проверена','Необходимые разрешения регулятора подтверждены']
+const actions={approve:'Одобрено',reject:'Отклонено',documents:'Нужны документы'}
+function add(parent,tag,value){
+ const el=document.createElement(tag);el.textContent=value;parent.append(el);return el
+}
+function button(parent,value,active,click){
+ const el=add($(parent),'button',value);el.setAttribute('aria-pressed',active);el.onclick=click;return el
+}
+const events=(r,s)=>r.history.filter(h=>h.state===s)
+const status=(r,s)=>actions[events(r,s).at(-1)?.decision]||'На проверке'
+async function start(call){
+ let rows,current,state,pending
+ function fail(){
+  $('detail').hidden=true;$('queue').replaceChildren();$('confirm').close()
+  $('error').textContent='Доступ не подтверждён или запись изменилась. Войдите повторно и обновите очередь.'
+  $('detail').replaceChildren();$('desk').hidden=true;rows=current=pending=null; $('error').append(' ');add($('error'),'button','Войти').onclick=()=>location.reload()
+ }
+ function draw(r,s){
+  current=r;state=s;$('queue').replaceChildren()
+  if(!r){$('queue').textContent='Заявок пока нет';return}
+  rows.forEach(x=>{
+   const b=button('queue','',x===r,()=>{draw(x,x.requested_states[0]);$('detail').scrollIntoView({block:'nearest'})})
+   add(b,'b',x.applicant_name);add(b,'div','NMLS #'+x.nmls_id);add(b,'small',x.work_email)
+   x.requested_states.forEach(z=>add(b,'div',z+' · '+status(x,z)))
+  })
+  $('detail').hidden=false;$('number').textContent='NMLS #'+r.nmls_id+'  /  '+new Date(r.received_at).toLocaleDateString('ru')
+  $('name').textContent=r.applicant_name;$('email').textContent=r.work_email
+  $('repeat').hidden=!rows.some(x=>x.id!==r.id&&x.nmls_id===r.nmls_id)
+  $('states').replaceChildren()
+  r.requested_states.forEach(z=>button('states',z+' · '+status(r,z),z===s,()=>draw(r,z)))
+  $('form').reset();$('checks').replaceChildren()
+  const latest=events(r,s).at(-1)
+  $('form').hidden=!!latest&&latest.decision!=='documents'
+  labels.forEach(t=>{const l=add($('checks'),'label','');add(l,'input','').type='checkbox';l.append(t)})
+  $('events').replaceChildren()
+  if(!r.history.length)$('events').textContent='Пока нет решений'
+  r.history.slice().reverse().forEach(h=>{
+   const p=add($('events'),'p',h.state+' · '+actions[h.decision]+' · '+h.evidence)
+   add(p,'br','');add(p,'small',new Date(h.decided_at).toLocaleString('ru')+' · '+h.reviewer+' · '+h.checks.filter(Boolean).length+'/6')
+  })
+ }
+ $('action').onchange=()=>document.querySelectorAll('#checks input').forEach(i=>i.required=$('action').value==='approve')
+ $('form').onsubmit=e=>{
+  e.preventDefault()
+  pending={op:'decide',id:current.id,state,revision:events(current,state).at(-1)?.revision||0,
+    checks:Array.from(document.querySelectorAll('#checks input'),x=>x.checked),
+    decision:$('action').value,evidence:$('ref').value,nonce:crypto.randomUUID()}
+  $('summary').textContent=state+' · '+$('action').selectedOptions[0].text
+  $('who').textContent=current.applicant_name+' · NMLS #'+current.nmls_id+' · '+pending.evidence
+  $('confirm').showModal()
+ }
+ $('back').onclick=()=>$('confirm').close()
+ $('save').onclick=async()=>{
+  if(!pending)return
+  const record=pending;pending=null;$('save').disabled=true
+  try{rows=await call({...record,confirmed:true});$('confirm').close();draw(rows.find(x=>x.id===record.id),record.state)}
+  catch{fail()}finally{$('save').disabled=false}
+ }
+ try{rows=await call({op:'list'});$('login').hidden=true;$('desk').hidden=false;draw(rows[0],rows[0]?.requested_states[0])}catch{fail()}
+}
+// Staff shell supplies a current MFA access token in memory. No cookies or URL credentials.
+function connectStaff(getToken){
+ return start(async data=>{
+  const r=await fetch('/staff/mlo/review',{method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',
+   headers:{'Content-Type':'application/json','X-WCCM-Review':'1',Authorization:'Bearer '+await getToken()},body:JSON.stringify(data)})
+  if(!r.ok)throw Error();return r.json()
+ })
+}
+const authBase='https://diqukqhbmqcheffhensp.supabase.co'
+let token='',factor='',key='',timer,expiry
+async function auth(path,data){
+ const response=await fetch(authBase+'/auth/v1/'+path,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',redirect:'error',
+ headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+ body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
+ if(!response.ok)throw Error()
+ return response.status===204?{}:response.json()
+}
+function clearView(){document.body.replaceChildren();token='';clearTimeout(timer);clearTimeout(expiry)}
+async function logout(){
+ const done=token?auth('logout?scope=local',{}).catch(()=>{}):Promise.resolve()
+ clearView();await done;location.replace('/staff/mlo')
+}
+function idle(){clearTimeout(timer);timer=setTimeout(logout,600000)}
+$('exit').onclick=logout
+addEventListener('pagehide',clearView)
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+for(const event of ['pointerdown','keydown'])addEventListener(event,()=>{if(token)idle()})
+$('signin').onsubmit=async e=>{
+ e.preventDefault()
+ if($('enter').disabled)return
+ $('enter').disabled=true;$('error').textContent=''
+ try{
+  if(!factor){
+   const res=await fetch('/billing/auth/config',{credentials:'omit',redirect:'error',cache:'no-store'})
+   const cfg=await res.json()
+   if(!res.ok||cfg.authOrigin!==authBase||!/^sb_publishable_[\w-]+$/.test(cfg.authPublicKey))throw Error()
+   key=cfg.authPublicKey
+   const signed=await auth('token?grant_type=password',{email:$('mail').value.trim(),password:$('pass').value})
+   token=signed.access_token
+   factor=signed.user.factors.find(f=>f.factor_type==='totp'&&f.status==='verified')?.id
+   if(!token||!factor)throw Error()
+   $('mail').disabled=$('pass').disabled=$('credentials').hidden=true
+   $('second').hidden=$('otp').disabled=false;$('enter').textContent='Открыть очередь';$('otp').focus();idle()
+  }else{
+   const base='factors/'+encodeURIComponent(factor)+'/'
+   const challenge=await auth(base+'challenge',{})
+   const result=await auth(base+'verify',{challenge_id:challenge.id,code:$('otp').value})
+   if(!result.access_token||!result.expires_in)throw Error()
+   token=result.access_token;idle();expiry=setTimeout(logout,result.expires_in*1000)
+   await connectStaff(()=>token)
+  }
+ }catch{
+  $('error').textContent='Не удалось подтвердить вход. Проверьте данные и повторите вход с действующим кодом WCCM.'
+  if(token)await auth('logout?scope=local',{}).catch(()=>{})
+  factor=token='';$('mail').disabled=$('pass').disabled=$('credentials').hidden=false
+  $('second').hidden=$('otp').disabled=true;$('enter').textContent='Продолжить'
+ }finally{$('pass').value=$('otp').value='';$('enter').disabled=false}
+}
+</script></html>
