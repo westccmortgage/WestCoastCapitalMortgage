@@ -1,0 +1,105 @@
+# WCCM MLO Professional Membership · review draft
+
+Private proposed terms, version WCCM-MLO-2026-12-26-draft. Only the amounts
+are approved. Do not publish, collect consent or charge using this draft.
+Before release, counsel must review applicable state, worker classification,
+compensation, wage, deduction, licensing, RESPA and Regulation Z issues and
+all renewal, notice, cancellation, tax and refund requirements.
+
+## What your membership covers
+
+West Coast Capital Mortgage Inc. (WCCM, NMLS #2817729) offers professional
+infrastructure to eligible mortgage loan originators. Your signed schedule
+identifies the available CRM, technology, scenario review, marketing,
+administrative and compliance support. A free OurMTG walkthrough uses fictional
+examples. No payment or card is needed for a walkthrough. A demonstration
+does not create an account or authorize access to borrower information.
+
+Applying is free. Payment does not grant a license, sponsorship, employment,
+a commission rate, underwriting approval or access to files. WCCM separately
+reviews its own authority and your eligibility in each selected jurisdiction.
+Your affiliation, compensation and access arrangements require separate approval.
+
+## Recurring charge
+
+| Individually approved states on your schedule | Monthly USD |
+|---|---:|
+| One | $129 |
+| Two | $179 |
+| Three | $229 |
+
+The first state is included. Each additional state costs $50 per month.
+Only California, Florida and Texas are currently considered. You pay the
+total for the states you select and WCCM approves. Holding other licenses
+does not increase your price. The first charge occurs when you confirm
+checkout after approval. Membership renews monthly until canceled. Review
+your exact states, total and next billing date before paying. We will send
+a confirmation and cancellation instructions.
+
+## Changes and separate services
+
+Changing states requires a new eligibility review and affirmative consent
+to the exact state list, price and effective date, even if the amount stays
+the same. No automatic upgrades or prorated charges. A change is proposed
+for the next renewal on the same subscription. If eligibility lapses, contact
+WCCM immediately. We will review affected access and stop renewal of the
+outdated scope before the next charge if no replacement is agreed.
+
+A separate $495 fee per funded file may apply only where legally permitted
+and agreed in a separate written services and compensation arrangement.
+That agreement must define the services performed, responsible party,
+funding trigger and settlement process. The membership authorization
+does not authorize this fee, a payroll deduction or a debit for any loan.
+No file charge is collected through this checkout or an automatic Stripe invoice.
+
+## Cancellation and refunds
+
+Use **Manage membership → Cancel subscription** in the private billing
+portal and confirm cancellation, or email westccmortgage@gmail.com with
+the subject “Cancel MLO membership” from your registered address. Do not
+include loan files, borrower data, bank details or card numbers. We will
+confirm receipt and the effective date. A request received before renewal
+stops the next renewal. If processing delay causes a later charge, we will
+reverse it. Benefits normally continue to the end of the paid period,
+subject to continuing legal eligibility and security restrictions.
+
+No partial-period refund is proposed for voluntary cancellation except
+where required by law. Report duplicate, incorrect or unauthorized charges
+to the same address for review and correction. If WCCM cannot provide
+the agreed service, it will review unused fees and applicable refund rights.
+Cancellation does not terminate separate legal duties or alter record retention.
+
+## Consent immediately before checkout
+
+Render the actual values below. Use an unchecked box and a clearly labeled
+payment button. Block unresolved fields, expired evidence or missing terms.
+
+> I select **[approved states]**. I authorize West Coast Capital Mortgage Inc.
+> to charge **USD [monthly total] today and every month** starting with the
+> next renewal on **[date and time with zone]** until I cancel. I can stop
+> renewal through the billing portal or by emailing westccmortgage@gmail.com
+> before renewal. I agree to the linked membership terms and refund policy.
+> This authorization covers membership only and excludes any funded-file fee.
+
+Button copy — **Pay $[monthly total] and start monthly membership**.
+
+## Internal release checklist
+
+- Confirm support coverage, delivery of notices and receipts, refund process,
+  working cancellation link and timestamped manual cancellation fallback.
+  Portal access, email processing and effective-date handling are launch
+  requirements and have not been verified live.
+- Save immutable consent evidence in approved restricted storage with Auth
+  subject, state approvals, exact wording, terms version, price, currency,
+  cadence, next renewal, timestamp and affirmative action. Keep only its
+  reference and the required snapshot in the ledger. An inquiry is not consent.
+- Review active eligibility before each renewal and upon status change.
+  Do not overwrite an active member record or create a new checkout to
+  change states. Keep proposed changes in a separate review record. After
+  fresh consent, authorized operations must reconcile and adjust the
+  existing subscription at renewal without proration. If unresolved,
+  schedule cancellation before renewal and confirm it. The draft service
+  does not implement subscription amendments or renewal monitoring.
+- A checkout switch stops new sessions only. Existing recurring charges
+  continue until Stripe confirms cancellation. Reconcile outstanding
+  sessions and retain an audit trail. Never grant OurMTG access on redirect.
