@@ -2,6 +2,9 @@
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
+// Commercial decision 2026-12-26 PT. No file fee in any Stripe request.
+export const tariff=Object.freeze({baseCents:12900,extraStateCents:5000,
+  separateFundedFileCents:49500,automaticFileBilling:false})
 const home = 'https://westcoastcapitalmortgage.com/partner-with-us.html#mlo'
 const ok = (test, status = 503) => { if (!test) throw Object.assign(new Error('closed'), { status }) }
 const id = (x, prefix) => typeof x === 'string' && new RegExp('^'+prefix+'_[a-zA-Z0-9]+$').test(x)
@@ -15,18 +18,26 @@ export function ledger(path) {
   ok(path === ':memory:' || path?.startsWith('/'))
   const db = new DatabaseSync(path)
   db.exec(`
+    PRAGMA foreign_keys=ON;
     PRAGMA journal_mode=WAL;
     PRAGMA synchronous=FULL;
     PRAGMA busy_timeout=3000;
     CREATE TABLE IF NOT EXISTS members(
       subject TEXT PRIMARY KEY NOT NULL, customer TEXT UNIQUE NOT NULL,
-      state TEXT NOT NULL CHECK(state IN ('CA','FL','TX')),
+      consent_states TEXT NOT NULL,
       eligibility_until INTEGER NOT NULL, approval_ref TEXT NOT NULL,
       terms TEXT NOT NULL, consent_at INTEGER NOT NULL, consent_ref TEXT NOT NULL,
       price TEXT NOT NULL, monthly_cents INTEGER NOT NULL,
-      attempt TEXT UNIQUE, started INTEGER, expires INTEGER,
+      attempt TEXT UNIQUE, started INTEGER, expires INTEGER, reserved_consent TEXT,
       subscription TEXT UNIQUE, status TEXT, cancel_at INTEGER,
       version INTEGER NOT NULL DEFAULT 0
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS approved_states(
+      subject TEXT NOT NULL REFERENCES members(subject),
+      state TEXT NOT NULL CHECK(state IN ('CA','FL','TX')),
+      mlo_ref TEXT NOT NULL, entity_ref TEXT NOT NULL,
+      reviewed_at INTEGER NOT NULL, valid_until INTEGER NOT NULL,
+      PRIMARY KEY(subject,state)
     ) STRICT;
     CREATE TABLE IF NOT EXISTS receipts(
       event TEXT PRIMARY KEY NOT NULL, received INTEGER NOT NULL
@@ -89,12 +100,29 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
     ok(env.CHECKOUT==='enabled' && env.STRIPE_APPROVED==='yes' &&
        env.LEGAL_APPROVED==='yes' && env.TARIFF_APPROVED==='yes' &&
        env.STRIPE_REVIEW_REF?.trim() && env.TERMS?.trim() &&
-       id(env.PRICE,'price') && /^[1-9]\d{0,7}$/.test(env.MONTHLY_CENTS) &&
        id(env.PORTAL,'bpc'))
-    ok(m.approval_ref.trim() && m.eligibility_until>now && m.consent_ref.trim() &&
+    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
+    ok(prices.every(p=>id(p,'price')) && new Set(prices).size===3)
+    const states=db.prepare('SELECT * FROM approved_states WHERE subject=? ORDER BY state').all(m.subject)
+    // Never silently downgrade or bill a stale jurisdiction.
+    const until=m.expires || now+3600
+    ok(states.length>=1 && states.length<=3 &&
+       states.every(s=>['CA','FL','TX'].includes(s.state) && s.mlo_ref.trim() &&
+         s.entity_ref.trim() && s.reviewed_at>0 && s.reviewed_at<=m.consent_at &&
+         s.valid_until>until),403)
+    const cents=tariff.baseCents+(states.length-1)*tariff.extraStateCents
+    ok(m.consent_states===states.map(s=>s.state).join(',') &&
+       m.approval_ref.trim() && m.eligibility_until>until && m.consent_ref.trim() &&
        m.consent_at>0 && m.consent_at<=now && m.terms===env.TERMS &&
-       m.price===env.PRICE && m.monthly_cents===Number(env.MONTHLY_CENTS),403)
+       m.price===prices[states.length-1] && m.monthly_cents===cents,403)
     ok(!m.subscription && !m.status,409)
+  }
+  function snapshot(row) {
+    return JSON.stringify([row.customer,row.price,row.consent_states,row.consent_ref,
+      row.consent_at,row.terms,row.approval_ref,row.monthly_cents])
+  }
+  function sameConsent(a,b) {
+    return snapshot(a)===snapshot(b)
   }
   async function checkout(m) {
     allowed(m,clock())
@@ -108,17 +136,17 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
        portal.features.subscription_update?.enabled===false)
     const attempt=atomic(db,()=>{
       const row=member(m.subject), now=clock()
-      ok(row && row.customer===m.customer,409)
+      ok(row && sameConsent(row,m),409)
       allowed(row,now)
       // Never open a second session after an ambiguous timeout or expired attempt.
       // A human must reconcile in Stripe before releasing an abandoned reservation.
       if(!row.attempt) {
         ok(row.eligibility_until>now+3600,403)
-        run('UPDATE members SET attempt=?,started=?,expires=? WHERE subject=?',
-            randomUUID(),now,now+3600,m.subject)
+        run('UPDATE members SET attempt=?,started=?,expires=?,reserved_consent=? WHERE subject=?',
+            randomUUID(),now,now+3600,snapshot(row),m.subject)
       }
       const reserved=member(m.subject)
-      ok(reserved.expires>now && reserved.eligibility_until>=reserved.expires,409)
+      ok(reserved.reserved_consent===snapshot(reserved) && reserved.expires>now && reserved.eligibility_until>=reserved.expires,409)
       return reserved
     })
     const session=await stripe('checkout/sessions',{
@@ -129,9 +157,11 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       expires_at:String(attempt.expires)
     },'wccm-'+attempt.attempt)
     const latest=member(m.subject)
-    ok(latest && latest.attempt===attempt.attempt && latest.customer===m.customer,409)
+    ok(latest && latest.attempt===attempt.attempt && sameConsent(latest,m),409)
     allowed(latest,clock())
     ok(session.livemode && session.customer===m.customer &&
+       session.currency==='usd' && session.amount_subtotal===m.monthly_cents &&
+       session.amount_total===m.monthly_cents &&
        session.mode==='subscription' && session.status==='open' &&
        new URL(session.url).origin==='https://checkout.stripe.com')
     return json(200,{url:session.url})
@@ -177,7 +207,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
     const s=await stripe('subscriptions/'+o.id)
     ok(s.livemode && s.id===o.id && s.customer===m.customer,502)
     const item=s.items?.data?.[0]
-    const matches=s.metadata?.wccm_attempt===m.attempt &&
+    const matches=m.reserved_consent===snapshot(m) && s.metadata?.wccm_attempt===m.attempt &&
       s.items?.data?.length===1 && !s.items.has_more && item.quantity===1 && monthly(item.price,m)
     atomic(db,()=>{
       if(seen()) return
