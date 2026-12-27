@@ -1,18 +1,23 @@
 # WCCM MLO membership billing · private release candidate
 
 **Off.** This directory is outside wccm-corporate, the Netlify publish directory.
-There is no public billing route, live Price ID, Stripe key, login widget, permission grant,
-deployment job or Supabase migration in this change. No dependencies beyond Node 24.
+No live migration, change to credentials or payment activation is authorized here.
+Use Node 24 for service tests. In a disposable local environment with @electric-sql/pglite,
+run node services/mlo-billing/approval.pg.mjs for the SQL checks.
 Run `node --test services/mlo-billing/billing.test.mjs` from the repository root.
 Tests use the approved amounts with synthetic account and Price IDs, in-memory SQLite and injected transports only.
 
-## Commercial decision · 26 December 2026 PT
+## Commercial decision · 27 December 2026 PT
 
-Owner approved USD 129 per month for one approved state plus USD 50 per additional
+Owner approved USD 199 per month for one approved state plus USD 50 per additional
 approved state. The only current states are CA, FL and TX. One monthly USD line per
-member, quantity one. Configure distinct WCCM_PRICE_1 (12900 cents), WCCM_PRICE_2
-(17900 cents), WCCM_PRICE_3 (22900 cents). No arbitrary monthly amount override.
-USD 495 per funded file is separately priced and legally conditional. Never add
+member, quantity one. Configure distinct WCCM_PRICE_1 (19900 cents), WCCM_PRICE_2
+(24900 cents), WCCM_PRICE_3 (29900 cents). The first 100 final approvals use WCCM_FOUNDING_PRICE_1,
+WCCM_FOUNDING_PRICE_2 and WCCM_FOUNDING_PRICE_3 (9900/14900/19900).
+Require six distinct catalog IDs, including separate $199 plans for different
+cohorts. Confirm existing live catalog read-only before provisioning. Processing
+is separate. No automatic change to old quotes or consents. No arbitrary monthly amount override.
+USD 195 per funded file is separately priced and legally conditional. Never add
 it to Stripe billing, invoices, payroll, settlement or automatic deductions here.
 See [review draft and consent](MEMBERSHIP-TERMS.md). Approval of amounts does
 not approve the policy text, establish eligibility or switch on collections.
@@ -41,22 +46,19 @@ not approve the policy text, establish eligibility or switch on collections.
 - Provision with a parameterized private administrative operation, never a
   public form. No insert is executed by this guide. Times are UTC epoch seconds.
 
-```sql
-INSERT INTO members(subject,customer,consent_states,eligibility_until,approval_ref,
-                    terms,consent_at,consent_ref,price,monthly_cents)
-VALUES (?,?,?,?,?,?,?,?,?,?);
--- Once per individually verified state in the selected membership scope.
-INSERT INTO approved_states(subject,state,mlo_ref,entity_ref,reviewed_at,valid_until)
-VALUES (?,?,?,?,?,?);
-```
-
-Use a single transaction for initial provisioning. consent_states is the exact
-sorted comma-separated state list (example CA,TX). Never copy self-reported
-licenses into approved_states. Each row requires current independent MLO and
-WCCM evidence predating consent. Remove no state automatically on expiry.
-Use a fresh private ledger for this unreleased schema. Earlier draft SQLite
-files lack consent_states and reserved_consent and are incompatible. Never
-erase an existing ledger. Stop for a reviewed migration if any records exist.
+In reviewed Postgres staging only, use the 20261226 schema followed by the
+20261227 migration. Never backfill a cohort from a mailing list. Existing offers
+and agreements require separate review. Keep all prior evidence. Under a single
+verified subject, stage the member with blank consent references, consent_at=0,
+price='pending', standard provisional cents and independently verified states.
+After final human clearance, the server operator calls
+public.wccm_mlo_finalize_approval(subject, approval_ref). Never expose it to a client.
+The transaction locks the member and the counter. Retries return the same ordinal.
+Rollback consumes no slot. Effective termination ends the benefit without recycling
+the slot. A scheduled cancellation alone does not end the benefit. Rejoining requires
+manual review, standard price and fresh consent. Preserve records and do not reset
+identities. Confirm concurrency under separate DB connections before deployment.
+SQLite is for simulations only. No automatic cohort allocation on that adapter.
 
 Only one WCCM tenant per ledger. Keep the subject/customer binding immutable.
 Freeze terms, price and approval records while a reservation is outstanding.
@@ -72,11 +74,8 @@ alone does not invalidate an issued URL or stop recurring billing.
    and terms. The separate
    funded-file service fee requires independent legal review and accounting.
    There is no file-fee endpoint, invoice item or second line here.
-2. Approve an always-on private WCCM host with a single Node 24 process and an
-   encrypted persistent local volume, restrictive directory permissions, encrypted
-   backups and restore drill. SQLite WAL is not shared between replicas. Never
-   use ephemeral Netlify functions, a network drive or a static hosting directory.
-   Confirm Auth origin and the approved staff login path before mounting.
+2. Verify the existing WCCM Netlify and Supabase path in isolated staging,
+   including reviewer roles, immutable evidence, backups and access controls.
 3. After separate authorization, configure a WCCM-only restricted live key.
    Resource needs are GET /v1/account, GET /v1/prices/:id, GET /v1/subscriptions/:id,
    GET /v1/billing_portal/configurations/:id, POST /v1/checkout/sessions and
@@ -84,15 +83,15 @@ alone does not invalidate an issued URL or stop recurring billing.
    API version 2024-06-20 with the merchant before rollout. No payout, refund,
    price write or direct subscription write requested. Keep secrets in the
    host's server-only vault. Never log bearer tokens, URLs, signatures, payloads
-   or keys. Configure three dedicated monthly USD per-unit prices and cancellation-only
+   or keys. Configure six dedicated monthly USD per-unit prices and cancellation-only
    portal with period-end cancellation and no plan switching. Configure public
    terms and support details for Checkout. Check discounts, taxes and invoice
    items separately before launch. Never use a customer with pending items.
 4. Prefix every server variable below with WCCM_. Set RUNTIME=production,
-   MERCHANT=WCCM, ACCOUNT (verified merchant ID), DB_PATH (absolute private file),
+   MERCHANT=WCCM, ACCOUNT (verified merchant ID), 
    AUTH_ORIGIN (exact project HTTPS origin), AUTH_PUBLIC_KEY (publishable),
    RESTRICTED_KEY, SIGNING_SECRET (specific endpoint), PORTAL (configuration ID),
-   PRICE_1, PRICE_2, PRICE_3, TERMS (signed version) and STRIPE_REVIEW_REF (written
+   PRICE_1, PRICE_2, PRICE_3, FOUNDING_PRICE_1, FOUNDING_PRICE_2, FOUNDING_PRICE_3, TERMS (signed version) and STRIPE_REVIEW_REF (written
    decision reference). Only set STRIPE_APPROVED, LEGAL_APPROVED and TARIFF_APPROVED
    to yes after independently recording each approval. Keep CHECKOUT unset.
    Protect deployment settings with change control. Flags are operator assertions.
@@ -154,3 +153,19 @@ loopback HTTP wrapper with raw-body-preserving functions and test concurrency,
 retries, restore and cost ceilings before cutover. No migration, project access
 grant or hosting purchase is included. The current code still requires the
 single-host option above unless that adapter is implemented and authorized.
+
+### First-payment retry checklist (private)
+- Verify the pinned Stripe API permits subscription retrieval with latest_invoice expanded.
+  Check the signed event against the current WCCM customer, attempt, subscription,
+  item and invoice. No entitlement on incomplete payment or a return URL.
+- Release an unpaid attempt only on verified incomplete_expired with a void,
+  zero-paid first invoice. A local timeout never suffices. Archive the old ID
+  and attempt atomically, keep the approval number and immutable evidence,
+  then recheck eligibility, gates and fresh exact consent. No automatic retry.
+- Replay duplicate and delayed events before and after the replacement payment.
+  Verify a single active subscription blocks new reservations. Route ambiguous
+  states to review. Scheduled cancellation alone does not end founding status.
+  After paid membership ends, re-entry requires manual review and standard terms.
+- Before release, run the local approval.pg.mjs check and an isolated concurrent
+  database check. Verify Stripe invoice permissions and event shapes separately.
+  Never apply this draft directly to existing records without review.

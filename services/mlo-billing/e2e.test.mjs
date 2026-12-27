@@ -45,7 +45,8 @@ test('Full E2E: closed gates -> login -> consent -> checkout -> webhook -> OurMT
   const subject = '11111111-2222-3333-4444-555555555555'
   const db = ledger(':memory:')
   db.prepare('INSERT INTO members(subject,customer,consent_states,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .run(subject, 'cus_E2E', '', now + 86400 * 60, 'appr_E2E', '', 0, '', 'price_1E2E', 12900)
+    .run(subject, 'cus_E2E', '', now + 86400 * 60, 'appr_E2E', '', 0, '', 'price_1E2E', 19900)
+  db.exec('UPDATE members SET approval_number=101')
   db.prepare('INSERT INTO approved_states VALUES (?,?,?,?,?,?)')
     .run(subject, 'CA', 'mlo_CA_1', 'ent_CA_1', now - 100, now + 86400 * 60)
 
@@ -62,10 +63,11 @@ test('Full E2E: closed gates -> login -> consent -> checkout -> webhook -> OurMT
     LEGAL_APPROVED: 'no',
     TARIFF_APPROVED: 'yes',
     STRIPE_REVIEW_REF: 'rev_e2e',
-    TERMS: 'WCCM-MLO-2026-12-26',
+    TERMS: 'WCCM-MLO-2026-12-27',
     PRICE_1: 'price_1E2E',
     PRICE_2: 'price_2E2E',
     PRICE_3: 'price_3E2E',
+    FOUNDING_PRICE_1:'price_F1',FOUNDING_PRICE_2:'price_F2',FOUNDING_PRICE_3:'price_F3',
     PORTAL: 'bpc_E2E',
     CHECKOUT: 'off'
   }
@@ -83,7 +85,7 @@ test('Full E2E: closed gates -> login -> consent -> checkout -> webhook -> OurMT
         quantity: 1,
         price: {
           id: env.PRICE_1,
-          unit_amount: 12900,
+          unit_amount: 19900,
           currency: 'usd',
           active: true,
           livemode: true,
@@ -107,13 +109,13 @@ test('Full E2E: closed gates -> login -> consent -> checkout -> webhook -> OurMT
     if (p === '/v1/checkout/sessions') {
       return Response.json({
         livemode: true, customer: 'cus_E2E', currency: 'usd',
-        amount_subtotal: 12900, amount_total: 12900, mode: 'subscription', status: 'open',
+        amount_subtotal: 19900, amount_total: 19900, mode: 'subscription', status: 'open',
         url: 'https://checkout.stripe.com/e2e'
       })
     }
     if (p === '/v1/subscriptions/sub_E2E') {
       const row = db.prepare('SELECT attempt FROM members WHERE subject=?').get(subject)
-      return Response.json({ ...sub, metadata: { wccm_attempt: row.attempt } })
+      return Response.json({ ...sub, latest_invoice:{paid:true,status:'paid',amount_paid:19900,amount_remaining:0,currency:'usd',customer:'cus_E2E',subscription:'sub_E2E'}, metadata: { wccm_attempt: row.attempt } })
     }
     if (p === '/v1/billing_portal/sessions') {
       return Response.json({ livemode: true, customer: 'cus_E2E', url: 'https://billing.stripe.com/e2e' })
@@ -202,7 +204,7 @@ test('Full E2E: closed gates -> login -> consent -> checkout -> webhook -> OurMT
         terms: env.TERMS,
         states: ['CA'],
         nextRenewalLabel: '2027-01-26 18:00 UTC',
-        exactWording: renderConsentWording({ states: ['CA'], monthlyCents: 12900, nextRenewalLabel: '2027-01-26 18:00 UTC' }).exactWording
+        exactWording: renderConsentWording({ states: ['CA'], monthlyCents: 19900, nextRenewalLabel: '2027-01-26 18:00 UTC' }).exactWording
       })
     })
     assert.equal(okConsent.status, 201)

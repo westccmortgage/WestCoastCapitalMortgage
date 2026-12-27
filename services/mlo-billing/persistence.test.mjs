@@ -116,6 +116,7 @@ function createPersistentSupabaseMock(seed) {
       if (body.p_update_sub) {
         m.subscription = body.p_subscription
         m.status = body.p_status
+        if(m.status==='active')m.paid_once=true
         m.cancel_at = body.p_cancel_at
         m.version += 1
       } else {
@@ -170,9 +171,9 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
   const subject = '22222222-3333-4444-5555-666666666666'
   const supa = createPersistentSupabaseMock({
     member: {
-      subject, customer: 'cus_Supa1', consent_states: '', eligibility_until: now + 86400 * 60,
+      approval_number:101, subject, customer: 'cus_Supa1', consent_states: '', eligibility_until: now + 86400 * 60,
       approval_ref: 'appr_1', terms: '', consent_at: 0, consent_ref: '', price: 'price_1S',
-      monthly_cents: 12900, attempt: null, started: null, expires: null, reserved_consent: null,
+      monthly_cents: 19900, attempt: null, started: null, expires: null, reserved_consent: null,
       subscription: null, status: null, cancel_at: null, version: 0
     },
     states: [{ subject, state: 'CA', mlo_ref: 'mlo_1', entity_ref: 'ent_1', reviewed_at: now - 50, valid_until: now + 86400 * 60 }]
@@ -187,7 +188,7 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
     if (p === '/v1/account') return Response.json({ id: 'acct_Supa', object: 'account' })
     if (p === '/v1/prices/price_1S') {
       return Response.json({
-        id: 'price_1S', unit_amount: 12900, currency: 'usd', active: true, livemode: true,
+        id: 'price_1S', unit_amount: 19900, currency: 'usd', active: true, livemode: true,
         billing_scheme: 'per_unit', recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' }
       })
     }
@@ -199,7 +200,7 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
     }
     if (p === '/v1/checkout/sessions') {
       return Response.json({
-        livemode: true, customer: 'cus_Supa1', currency: 'usd', amount_subtotal: 12900, amount_total: 12900,
+        livemode: true, customer: 'cus_Supa1', currency: 'usd', amount_subtotal: 19900, amount_total: 19900,
         mode: 'subscription', status: 'open', url: 'https://checkout.stripe.com/supa'
       })
     }
@@ -207,8 +208,9 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
       const m = supa.tables.wccm_mlo_members.get(subject)
       return Response.json({
         id: 'sub_Supa1', customer: 'cus_Supa1', livemode: true, status: subState.status,
+        latest_invoice:{paid:true,status:'paid',amount_paid:19900,amount_remaining:0,currency:'usd',customer:'cus_Supa1',subscription:'sub_Supa1'},
         metadata: { wccm_attempt: m.attempt },
-        items: { data: [{ quantity: 1, price: { id: 'price_1S', unit_amount: 12900, currency: 'usd', livemode: true, billing_scheme: 'per_unit', recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } } }] }
+        items: { data: [{ quantity: 1, price: { id: 'price_1S', unit_amount: 19900, currency: 'usd', livemode: true, billing_scheme: 'per_unit', recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } } }] }
       })
     }
     if (p === '/v1/billing_portal/sessions') {
@@ -231,10 +233,11 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
     WCCM_LEGAL_APPROVED: 'yes',
     WCCM_TARIFF_APPROVED: 'yes',
     WCCM_STRIPE_REVIEW_REF: 'ref_supa',
-    WCCM_TERMS: 'WCCM-MLO-2026-12-26',
+    WCCM_TERMS: 'WCCM-MLO-2026-12-27',
     WCCM_PRICE_1: 'price_1S',
     WCCM_PRICE_2: 'price_2S',
     WCCM_PRICE_3: 'price_3S',
+    WCCM_FOUNDING_PRICE_1:'price_F1',WCCM_FOUNDING_PRICE_2:'price_F2',WCCM_FOUNDING_PRICE_3:'price_F3',
     WCCM_PORTAL: 'bpc_Supa',
     WCCM_CHECKOUT: 'off'
   }
@@ -269,7 +272,7 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
       terms: baseEnv.WCCM_TERMS,
       states: ['CA'],
       nextRenewalLabel: nextLabel,
-      exactWording: renderConsentWording({ states: ['CA'], monthlyCents: 12900, nextRenewalLabel: nextLabel }).exactWording
+      exactWording: renderConsentWording({ states: ['CA'], monthlyCents: 19900, nextRenewalLabel: nextLabel }).exactWording
     })
   }))
   assert.equal(consentRes.status, 201)
@@ -346,7 +349,8 @@ test('on-disk SQLite WAL persists state across close and reopen restart', async 
   try {
     const db1 = ledger(dbPath)
     db1.prepare('INSERT INTO members(subject,customer,consent_states,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .run('disk-user', 'cus_Disk1', 'CA', now + 86400 * 30, 'appr', 'v1', now - 10, 'ref1', 'price_1', 12900)
+      .run('disk-user', 'cus_Disk1', 'CA', now + 86400 * 30, 'appr', 'v1', now - 10, 'ref1', 'price_1', 19900)
+    db1.exec('UPDATE members SET approval_number=101')
     db1.prepare('INSERT INTO approved_states VALUES (?,?,?,?,?,?)')
       .run('disk-user', 'CA', 'mlo', 'ent', now - 20, now + 86400 * 30)
     const h1 = billing({ db: db1, env: { RUNTIME: 'production', MERCHANT: 'WCCM' }, authenticate: async () => 'disk-user', clock: () => now })

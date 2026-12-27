@@ -8,14 +8,16 @@ const now=1800000000
 function fixture() {
   const db=ledger(':memory:')
   db.prepare('INSERT INTO members(subject,customer,consent_states,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .run('member','cus_Fake','CA',now+7200,'approval','v1',now-10,'record','price_Fake',12900)
+    .run('member','cus_Fake','CA',now+7200,'approval','WCCM-MLO-2026-12-27',now-10,'record','price_Fake',19900)
+  db.exec('UPDATE members SET approval_number=101')
   db.prepare('INSERT INTO approved_states VALUES (?,?,?,?,?,?)').run('member','CA','lo','entity',now-20,now+7200)
   const env={ACCOUNT:'acct_Fake',MERCHANT:'WCCM',RUNTIME:'production',RESTRICTED_KEY:['rk','live','x'.repeat(24)].join('_'),
     SIGNING_SECRET:'whsec_'+'y'.repeat(24),STRIPE_APPROVED:'yes',LEGAL_APPROVED:'yes',
-    STRIPE_REVIEW_REF:'mock',TARIFF_APPROVED:'yes',TERMS:'v1',PRICE_1:'price_Fake',PRICE_2:'price_Two',PRICE_3:'price_Three',
+    STRIPE_REVIEW_REF:'mock',TARIFF_APPROVED:'yes',TERMS:'WCCM-MLO-2026-12-27',PRICE_1:'price_Fake',PRICE_2:'price_Two',PRICE_3:'price_Three',
+    FOUNDING_PRICE_1:'price_F1',FOUNDING_PRICE_2:'price_F2',FOUNDING_PRICE_3:'price_F3',
     PORTAL:'bpc_Fake',CHECKOUT:'enabled'}
   const row=()=>db.prepare('SELECT * FROM members').get()
-  const price={id:env.PRICE_1,unit_amount:12900,currency:'usd',active:true,livemode:true,
+  const price={id:env.PRICE_1,unit_amount:19900,currency:'usd',active:true,livemode:true,
     billing_scheme:'per_unit',recurring:{interval:'month',interval_count:1,usage_type:'licensed'}}
   const sub={id:'sub_Fake',customer:'cus_Fake',livemode:true,status:'active',
     items:{data:[{price,quantity:1}]}}
@@ -33,9 +35,11 @@ function fixture() {
       if(state.timeout)throw Error('ambiguous')
       return Response.json({livemode:true,customer:sub.customer,currency:'usd',amount_subtotal:price.unit_amount,amount_total:state.total??price.unit_amount,mode:'subscription',status:'open',url:'https://checkout.stripe.com/example'})
     }
-    if(path==='/v1/subscriptions/sub_Fake'){
+    if(path==='/v1/subscriptions/'+sub.id){
       if(state.outage)return new Response('',{status:500})
-      return Response.json({...sub,metadata:{wccm_attempt:row().attempt}})
+      return Response.json({latest_invoice:{paid:true,status:'paid',amount_paid:price.unit_amount,
+        amount_remaining:0,currency:'usd',customer:sub.customer,subscription:sub.id},
+        ...sub,metadata:{wccm_attempt:state.eventAttempt??row().attempt}})
     }
     if(path==='/v1/billing_portal/sessions')return Response.json({
       livemode:true,customer:sub.customer,url:'https://billing.stripe.com/example'})
@@ -47,7 +51,7 @@ function fixture() {
   state.event=(id='evt_One',delta=0,suffix='',change={})=>{
     const raw=JSON.stringify({object:'event',id,type:'customer.subscription.updated',livemode:true,
       data:{object:{object:'subscription',id:sub.id,customer:'cus_Fake',status:'active'}},...change})
-    const t=now+delta
+    const t=state.time+delta
     const sig=sign('sha256',env.SIGNING_SECRET).update(t+'.'+raw).digest('hex')
     return state.post('webhook',raw+suffix,{'stripe-signature':'t='+t+',v1='+sig})
   }
@@ -75,9 +79,9 @@ test('no browser identity, amount or cross-site overrides',async()=>{
 })
 test('eligibility and versioned consent required',async()=>{
   const f=fixture()
-  f.env.TERMS='v2'
-  assert.equal((await f.post()).status,403)
-  f.env.TERMS='v1'
+  f.env.TERMS='WCCM-MLO-2026-12-26'
+  assert.equal((await f.post()).status,503)
+  f.env.TERMS='WCCM-MLO-2026-12-27'
   f.time+=7200
   assert.equal((await f.post()).status,403)
   assert.equal(f.calls.length,0)
@@ -202,7 +206,7 @@ function consent(f,states,cents,price) {
   Object.assign(f.price,{unit_amount:cents,id:price})
 }
 test('one, two and three approved states map to exactly one USD monthly price',async()=>{
-  for(const [states,cents,key] of [['CA',12900,1],['CA,TX',17900,2],['CA,FL,TX',22900,3]]){
+  for(const [states,cents,key] of [['CA',19900,1],['CA,TX',24900,2],['CA,FL,TX',29900,3]]){
     const f=fixture()
     for(const code of states.split(',').slice(1).reverse())addState(f,code)
     const price=f.env['PRICE_'+key]
@@ -211,9 +215,9 @@ test('one, two and three approved states map to exactly one USD monthly price',a
     const data=f.calls.at(-1).data
     assert.equal(data['line_items[0][price]'],price)
     assert.equal(Object.keys(data).filter(k=>k.endsWith('[price]')).length,1)
-    assert.equal(tariff.separateFundedFileCents,49500)
+    assert.equal(tariff.separateFundedFileCents,19500)
     assert.equal(tariff.automaticFileBilling,false)
-    assert.doesNotMatch(JSON.stringify(data),/49500|file_fee|CA,|TX|FL/)
+    assert.doesNotMatch(JSON.stringify(data),/19500|file_fee|CA,|TX|FL/)
   }
 })
 test('empty, invalid, duplicate, expired and unverified state approvals fail closed',async()=>{
@@ -233,7 +237,7 @@ test('state swap, additional state and post-consent review require fresh consent
   assert.equal((await f.post()).status,403)
   addState(f,'CA')
   assert.equal((await f.post()).status,403)
-  consent(f,'CA,TX',17900,f.env.PRICE_2)
+  consent(f,'CA,TX',24900,f.env.PRICE_2)
   f.db.exec('UPDATE approved_states SET reviewed_at=1800000000')
   assert.equal((await f.post()).status,403)
   assert.equal(f.calls.length,0)
@@ -243,16 +247,16 @@ test('state changes cannot open a duplicate subscription',async()=>{
   await f.post()
   await f.event()
   addState(f,'TX')
-  consent(f,'CA,TX',17900,f.env.PRICE_2)
+  consent(f,'CA,TX',24900,f.env.PRICE_2)
   assert.equal((await f.post()).status,409)
   assert.equal(f.calls.filter(x=>x.path==='/v1/checkout/sessions').length,1)
 })
 test('wrong amount, client state list, reused price ID and unexpected total fail closed',async()=>{
   const f=fixture()
   assert.equal((await f.post('checkout','{"states":["TX"]}')).status,403)
-  consent(f,'CA',49500,f.env.PRICE_1)
+  consent(f,'CA',19500,f.env.PRICE_1)
   assert.equal((await f.post()).status,403)
-  consent(f,'CA',12900,f.env.PRICE_1)
+  consent(f,'CA',19900,f.env.PRICE_1)
   f.env.PRICE_3=f.env.PRICE_2
   assert.equal((await f.post()).status,503)
   f.env.PRICE_3='price_Three'
@@ -264,7 +268,7 @@ test('pending session cannot be reused with a new consent or another state at sa
   const f=fixture()
   await f.post()
   f.db.exec("UPDATE approved_states SET state='FL'")
-  consent(f,'FL',12900,f.env.PRICE_1)
+  consent(f,'FL',19900,f.env.PRICE_1)
   assert.equal((await f.post()).status,409)
   assert.equal(f.calls.filter(x=>x.path==='/v1/checkout/sessions').length,1)
   await f.event()
@@ -285,13 +289,13 @@ test('GET /billing/me exposes safe portal state even when CHECKOUT is off', asyn
   const body = await res.json()
   assert.equal(body.checkoutEnabled, false)
   assert.deepEqual(body.approvedStates.map(s => s.state), ['CA'])
-  assert.equal(body.monthlyUsd, 129)
-  assert.equal(body.separateFundedFileUsd, 495)
+  assert.equal(body.monthlyUsd, 199)
+  assert.equal(body.separateFundedFileUsd, 195)
   assert.equal(body.automaticFileBilling, false)
   assert.equal(body.ceBenefit.status, 'pending_approval')
   assert.equal(body.ceBenefit.automaticEnrollment, false)
-  assert.match(body.consent.prompt.exactWording, /I select CA\. I authorize West Coast Capital Mortgage Inc\. to charge USD 129 today and every month/)
-  assert.equal(body.consent.prompt.buttonLabel, 'Pay $129 and start monthly membership')
+  assert.match(body.consent.prompt.exactWording, /I select CA\. I authorize West Coast Capital Mortgage Inc\. to charge USD 199 today and every month/)
+  assert.equal(body.consent.prompt.buttonLabel, 'Pay $199 and start monthly membership')
 })
 
 test('POST /billing/consent stores immutable evidence, blocks closed gates and tampering', async () => {
@@ -305,17 +309,17 @@ test('POST /billing/consent stores immutable evidence, blocks closed gates and t
   }))
   // Block consent when billing gates are closed
   f.env.CHECKOUT = 'off'
-  assert.equal((await postConsent({ confirmed: true, terms: 'v1', states: ['CA'], nextRenewalLabel: nextLabel })).status, 503)
+  assert.equal((await postConsent({ confirmed: true, terms: 'WCCM-MLO-2026-12-27', states: ['CA'], nextRenewalLabel: nextLabel })).status, 503)
   f.env.CHECKOUT = 'enabled'
   // Reject unchecked box
-  assert.equal((await postConsent({ confirmed: false, terms: 'v1', states: ['CA'], nextRenewalLabel: nextLabel })).status, 400)
+  assert.equal((await postConsent({ confirmed: false, terms: 'WCCM-MLO-2026-12-27', states: ['CA'], nextRenewalLabel: nextLabel })).status, 400)
   // Reject browser state tampering
-  assert.equal((await postConsent({ confirmed: true, terms: 'v1', states: ['CA', 'FL'], nextRenewalLabel: nextLabel })).status, 403)
+  assert.equal((await postConsent({ confirmed: true, terms: 'WCCM-MLO-2026-12-27', states: ['CA', 'FL'], nextRenewalLabel: nextLabel })).status, 403)
   // Valid consent with exact Stripe calendar anchor
-  const prompt = renderConsentWording({ states: ['CA'], monthlyCents: 12900, nextRenewalLabel: nextLabel })
+  const prompt = renderConsentWording({ states: ['CA'], monthlyCents: 19900, nextRenewalLabel: nextLabel })
   const okRes = await postConsent({
     confirmed: true,
-    terms: 'v1',
+    terms: 'WCCM-MLO-2026-12-27',
     states: ['CA'],
     nextRenewalLabel: nextLabel,
     exactWording: prompt.exactWording
@@ -346,7 +350,7 @@ test('POST /billing/state-change stores separate review record without mutating 
   assert.equal(res.status, 201)
   const data = await res.json()
   assert.equal(data.status, 'pending_review')
-  assert.equal(data.proposedMonthlyCents, 17900)
+  assert.equal(data.proposedMonthlyCents, 24900)
   // Active member record and approved_states are untouched
   assert.deepEqual(f.row(), before)
   assert.deepEqual(f.db.prepare('SELECT state FROM approved_states ORDER BY state').all().map(r => r.state), ['CA'])
@@ -419,4 +423,109 @@ test('auditRenewals flags expiring eligibility, pending state changes and manual
   assert.ok(findings[0].reasons.includes('eligibility_expiring'))
   assert.ok(findings[0].reasons.includes('state_approval_expiring'))
   assert.equal(findings[0].action, 'reconcile_or_schedule_cancel_before_renewal')
+})
+
+test('100th approval: distinct founding prices and one monthly line. No reuse after termination', async()=>{
+ for(const [states,cents,key] of [['CA',9900,1],['CA,TX',14900,2],['CA,FL,TX',19900,3]]){
+  const f=fixture()
+  f.db.exec('UPDATE members SET approval_number=100')
+  for(const code of states.split(',').slice(1))addState(f,code)
+  const price=f.env['FOUNDING_PRICE_'+key]
+  consent(f,states,cents,price)
+  assert.equal((await f.post()).status,200)
+  assert.equal(f.calls.at(-1).data['line_items[0][price]'],price)
+ }
+ for(const assignment of ['approval_number=NULL','approval_number=101','approval_number=1, founding_ended=1']){
+  const f=fixture()
+  f.db.exec('UPDATE members SET '+assignment)
+  consent(f,'CA',9900,f.env.FOUNDING_PRICE_1)
+  assert.equal((await f.post()).status,403)
+  assert.equal(f.calls.length,0)
+ }
+})
+
+test('approval 100 retries unpaid expiry only after fresh consent; retired events cannot bind again',async()=>{
+ const f=fixture()
+ f.db.exec('UPDATE members SET approval_number=100')
+ consent(f,'CA',9900,f.env.FOUNDING_PRICE_1)
+ const read=billing({db:f.db,env:f.env,clock:()=>f.time,authenticate:async()=>f.user})
+ const get=async path=>(await read(new Request('https://westcoastcapitalmortgage.com/billing/'+path,{headers:{origin:'https://westcoastcapitalmortgage.com',authorization:'Bearer dummy'}}))).json()
+ assert.equal((await f.post()).status,200)
+ const first=f.row().attempt
+ f.db.exec('UPDATE members SET eligibility_until=eligibility_until+90000; UPDATE approved_states SET valid_until=valid_until+90000')
+ f.sub.status='incomplete'
+ await f.event('evt_pending')
+ assert.equal((await get('entitlement')).entitled,false)
+ f.time+=23*3600
+ f.sub.status='incomplete_expired'
+ f.sub.latest_invoice={status:'void',amount_paid:0,customer:f.sub.customer,subscription:f.sub.id}
+ assert.equal((await f.event('evt_expired')).status,200)
+ assert.equal((await f.event('evt_expired')).status,200)
+ assert.equal(f.row().attempt,null)
+ assert.equal(f.row().approval_number,100)
+ assert.equal(f.row().founding_ended,0)
+ assert.equal((await f.post()).status,403)
+ const me=await get('me')
+ assert.equal(me.monthlyUsd,99)
+ const postConsent=()=>f.post('consent',JSON.stringify({states:['CA'],confirmed:true,terms:me.termsVersion,
+    nextRenewalLabel:me.consent.prompt.nextRenewalLabel,exactWording:me.consent.prompt.exactWording}),{'content-type':'application/json'})
+ f.env.CHECKOUT='off'
+ assert.equal((await postConsent()).status,503)
+ assert.equal((await f.post()).status,503)
+ f.env.CHECKOUT='enabled'
+ assert.equal((await postConsent()).status,201)
+ assert.equal((await f.post()).status,200)
+ const second=f.row().attempt
+ assert.ok(second && first!==second)
+ f.eventAttempt=first
+ await f.event('evt_late1')
+ assert.equal(f.row().status,null)
+ assert.equal(f.row().attempt,second)
+ assert.equal((await get('entitlement')).entitled,false)
+ f.sub.id='sub_New'
+ f.sub.status='active'
+ delete f.sub.latest_invoice
+ delete f.eventAttempt
+ await f.event('evt_paid')
+ assert.equal((await get('entitlement')).entitled,true)
+ f.sub.id='sub_Fake'
+ await f.event('evt_late2')
+ assert.equal(f.row().subscription,'sub_New')
+ assert.equal((await f.post()).status,409)
+ assert.equal(f.calls.filter(c=>c.path==='/v1/checkout/sessions').length,2)
+ f.sub.id='sub_New'
+ f.sub.status='canceled'
+ await f.event('evt_end')
+ assert.equal(f.row().founding_ended,1)
+ assert.equal((await get('entitlement')).entitled,false)
+ assert.equal((await get('me')).monthlyUsd,199)
+ assert.equal(f.row().approval_number,100)
+})
+test('unverified active or ambiguous expiry cannot grant access or release checkout',async()=>{
+ for(const status of ['active','incomplete_expired']){
+  const f=fixture()
+  await f.post()
+  const attempt=f.row().attempt
+  f.sub.status=status
+  f.sub.latest_invoice=null
+  await f.event()
+  assert.equal(f.row().status,'review')
+  assert.equal(f.row().paid_once,0)
+  assert.equal(f.row().attempt,attempt)
+  assert.equal((await f.post()).status,409)
+ }
+})
+
+test('configured WCCM product must match before checkout and on webhook',async()=>{
+ const f=fixture()
+ f.env.PRODUCT='prod_expected'
+ f.price.product='prod_unrelated'
+ assert.equal((await f.post()).status,503)
+ assert.equal(f.row().attempt,null)
+ f.price.product=f.env.PRODUCT
+ assert.equal((await f.post()).status,200)
+ f.price.product='prod_wrong'
+ await f.event()
+ assert.equal(f.row().status,'review')
+ assert.equal(f.row().paid_once,0)
 })

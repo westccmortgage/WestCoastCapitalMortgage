@@ -383,6 +383,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
    const states=Array.from(detail.querySelectorAll('input:checked'),x=>x.value)
    if(!states.length){result.textContent='Select at least one state.';result.focus();return}
    const payload={nmls:id.value,name:byId('legal-name').value.trim(),email:byId('work-email').value.trim(),states}
+   const sources=new URLSearchParams(location.search).getAll('campaign_source')
+   if(sources.length===1&&/^(EN|RU|UA)-(instagram|facebook|linkedin|email|telegram)-(story0[1-9]|story1[0-5])$/.test(sources[0]))payload.campaign_source=sources[0]
    busy=true;id.disabled=true;controls.forEach(el=>el.disabled=true);result.textContent='Submitting securely…'
    try{
      const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',credentials:'omit'})

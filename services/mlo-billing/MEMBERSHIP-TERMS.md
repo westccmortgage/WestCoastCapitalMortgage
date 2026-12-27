@@ -1,6 +1,6 @@
 # WCCM MLO Professional Membership · review draft
 
-Private proposed terms, version WCCM-MLO-2026-12-26-draft. Only the amounts
+Private proposed terms, version WCCM-MLO-2026-12-27-draft. Only the amounts
 are approved. Do not publish, collect consent or charge using this draft.
 Before release, counsel must review applicable state, worker classification,
 compensation, wage, deduction, licensing, RESPA and Regulation Z issues and
@@ -42,9 +42,20 @@ sponsorship, CE credit or renewal is guaranteed by paying membership dues.
 
 | Individually approved states on your schedule | Monthly USD |
 |---|---:|
-| One | $129 |
-| Two | $179 |
-| Three | $229 |
+| One | $199 |
+| Two | $249 |
+| Three | $299 |
+
+The first 100 individually approved members pay $99 / $149 / $199 monthly
+for one / two / three approved states. Final WCCM approval order determines
+eligibility. Inquiries, free demos and applications do not reserve a place.
+If your first payment expires unpaid, your approval number and first-state
+rate stay the same. A new attempt requires current eligibility and fresh
+consent. Access starts only after payment and activation are verified.
+The $99 first-state rate lasts only for continuous membership. It ends at
+effective cancellation or termination. Rejoining requires fresh review and
+standard pricing. Processing is billed separately. Previous offers require
+individual reconciliation before enrollment. The free demo requires no card.
 
 The first state is included. Each additional state costs $50 per month.
 Only California, Florida and Texas are currently considered. You pay the
@@ -63,7 +74,7 @@ for the next renewal on the same subscription. If eligibility lapses, contact
 WCCM immediately. We will review affected access and stop renewal of the
 outdated scope before the next charge if no replacement is agreed.
 
-A separate $495 fee per funded file may apply only where legally permitted
+A separate $195 fee per closed, funded file may apply only where legally permitted
 and agreed in a separate written services and compensation arrangement.
 That agreement must define the services performed, responsible party,
 funding trigger and settlement process. The membership authorization
@@ -97,7 +108,9 @@ payment button. Block unresolved fields, expired evidence or missing terms.
 > next renewal on **[date and time with zone]** until I cancel. I can stop
 > renewal through the billing portal or by emailing westccmortgage@gmail.com
 > before renewal. I agree to the linked membership terms and refund policy.
-> This authorization covers membership only and excludes any funded-file fee.
+> This authorization covers membership only and excludes any funded-file fee and processing.
+
+Append for founding members only — “My $99 first-state rate ends when my subscription ends.”
 
 Button copy — **Pay $[monthly total] and start monthly membership**.
 

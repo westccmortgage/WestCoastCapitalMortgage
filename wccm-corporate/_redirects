@@ -488,5 +488,10 @@ https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat
 /staff/mlo/ /.netlify/functions/wccm-staff 200!
 /staff/mlo/review /.netlify/functions/wccm-staff 200!
 
+# Exact staff routes must resolve before the fallback. No wildcard admin paths.
+/staff/mlo /.netlify/functions/wccm-staff 200!
+/staff/mlo/ /.netlify/functions/wccm-staff 200!
+/staff/mlo/review /.netlify/functions/wccm-staff 200!
+
 # Catch-all must remain last
 /* /404.html 404
