@@ -59,7 +59,12 @@ export function createNetlifyBillingHandler(envSource = process.env, { store: in
     // Serve private portal static assets (never mounted under public wccm-corporate/)
     if (req.method === 'GET' && PORTAL_FILES[pathname]) {
       const asset = PORTAL_FILES[pathname]
-      const content = await readFile(join(HERE, asset.file), 'utf8')
+      let content
+      try {
+        content = await readFile(join(HERE, asset.file), 'utf8')
+      } catch {
+        content = await readFile(join(process.cwd(), 'services/mlo-billing', asset.file), 'utf8')
+      }
       return new Response(content, {
         status: 200,
         headers: {
