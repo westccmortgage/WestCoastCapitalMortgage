@@ -1,12 +1,14 @@
 // Private WCCM server module. Never mount under the static publish directory.
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { createNotifier, SUPPORT_EMAIL } from './notify.mjs'
+
+export { SUPPORT_EMAIL }
 
 // Commercial decision 2026-12-26 PT. No file fee in any Stripe request.
 export const tariff=Object.freeze({baseCents:12900,extraStateCents:5000,
   separateFundedFileCents:49500,automaticFileBilling:false})
 export const ALLOWED_STATES=Object.freeze(['CA','FL','TX'])
-export const SUPPORT_EMAIL='westccmortgage@gmail.com'
 const home = 'https://westcoastcapitalmortgage.com/partner-with-us.html#mlo'
 const ok = (test, status = 503) => { if (!test) throw Object.assign(new Error('closed'), { status }) }
 const id = (x, prefix) => typeof x === 'string' && new RegExp('^'+prefix+'_[a-zA-Z0-9]+$').test(x)
@@ -18,6 +20,28 @@ const json = (status, value = {}) => Response.json(value, { status, headers: {
 export function monthlyCentsForCount(count) {
   ok(Number.isInteger(count) && count>=1 && count<=3, 400)
   return tariff.baseCents+(count-1)*tariff.extraStateCents
+}
+
+// Exact Stripe monthly billing cycle anchor calculation (calendar month with end-of-month clamping).
+// Example: Jan 31 -> Feb 28 (or Feb 29 in leap year); Mar 31 -> Apr 30; Dec 26 -> Jan 26.
+export function stripeNextMonthlyRenewalTimestamp(nowSeconds) {
+  const d = new Date(nowSeconds * 1000)
+  const year = d.getUTCFullYear()
+  const month = d.getUTCMonth() // 0-11
+  const day = d.getUTCDate()
+  const hours = d.getUTCHours()
+  const minutes = d.getUTCMinutes()
+  const seconds = d.getUTCSeconds()
+  const targetYear = month === 11 ? year + 1 : year
+  const targetMonth = (month + 1) % 12
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
+  const clampedDay = Math.min(day, lastDayOfTargetMonth)
+  return Math.floor(Date.UTC(targetYear, targetMonth, clampedDay, hours, minutes, seconds) / 1000)
+}
+
+export function stripeNextMonthlyRenewalLabel(nowSeconds) {
+  const ts = stripeNextMonthlyRenewalTimestamp(nowSeconds)
+  return new Date(ts * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
 }
 
 // Exact pre-checkout consent wording from MEMBERSHIP-TERMS.md.
@@ -44,11 +68,6 @@ export function renderConsentWording({ states, monthlyCents, nextRenewalLabel })
     stateList,
     nextRenewalLabel: renewal
   }
-}
-
-export function defaultNextRenewalLabel(nowSeconds) {
-  const next=new Date((nowSeconds+30*86400)*1000)
-  return next.toISOString().replace('T',' ').slice(0,16)+' UTC'
 }
 
 // One durable, local volume, one writer. Never run on ephemeral functions.
@@ -122,6 +141,14 @@ export function ledger(path) {
       requested_at INTEGER NOT NULL,
       effective_target_at INTEGER,
       status TEXT NOT NULL CHECK(status IN ('received','confirmed','reconciled'))
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS notifications(
+      id TEXT PRIMARY KEY NOT NULL,
+      subject TEXT NOT NULL REFERENCES members(subject),
+      kind TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      status TEXT NOT NULL,
+      sent_at INTEGER NOT NULL
     ) STRICT;
   `)
   return db
@@ -213,11 +240,28 @@ export function auditRenewals(db, now=utc(), windowSeconds=7*86400) {
   return findings
 }
 
-export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
+export function billing({db, env, authenticate, transport=fetch, clock=utc, notifier}) {
   const get = (sql,...args)=>db.prepare(sql).get(...args)
   const all = (sql,...args)=>db.prepare(sql).all(...args)
   const run = (sql,...args)=>db.prepare(sql).run(...args)
   const member = sub=>get('SELECT * FROM members WHERE subject=?',sub)
+  const dispatchNotice = notifier || createNotifier(env, transport)
+
+  async function recordAndNotify(event) {
+    const now = clock()
+    let outcome = { channel: 'audit_only', status: 'queued_no_transport' }
+    try {
+      outcome = await dispatchNotice(event)
+    } catch {
+      outcome = { channel: 'error', status: 'dispatch_failed' }
+    }
+    const noticeId = 'ntc_' + randomUUID().replace(/-/g, '')
+    run(
+      'INSERT INTO notifications(id,subject,kind,channel,status,sent_at) VALUES (?,?,?,?,?,?)',
+      noticeId, event.subject, event.kind, outcome.channel || 'unknown', outcome.status || 'recorded', now
+    )
+    return { id: noticeId, ...outcome }
+  }
 
   function releaseGatesOpen() {
     const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
@@ -283,13 +327,15 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
   // GET /billing/me — private portal status view (never exposes secrets or Stripe keys)
   function me(m) {
     const now=clock()
+    const gatesOpen=releaseGatesOpen()
     const states=approvedStatesFor(m.subject)
     const stateCodes=states.map(s=>s.state)
     const validStates=states.length>=1 && states.length<=3 &&
       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
         s.entity_ref.trim() && s.reviewed_at>0 && s.valid_until>now+3600)
     const monthlyCents=validStates ? monthlyCentsForCount(states.length) : null
-    const nextRenewalLabel=defaultNextRenewalLabel(now)
+    const nextRenewalTimestamp=stripeNextMonthlyRenewalTimestamp(now)
+    const nextRenewalLabel=stripeNextMonthlyRenewalLabel(now)
     const consentPrompt=validStates
       ? renderConsentWording({ states: stateCodes, monthlyCents, nextRenewalLabel })
       : null
@@ -313,6 +359,10 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       'SELECT id, channel, requested_at, effective_target_at, status FROM manual_cancel_requests WHERE subject=? ORDER BY requested_at DESC LIMIT 10',
       m.subject
     )
+    const notifications=all(
+      'SELECT id, kind, channel, status, sent_at FROM notifications WHERE subject=? ORDER BY sent_at DESC LIMIT 10',
+      m.subject
+    )
     return json(200, {
       approvedStates: states.map(s=>({ state: s.state, reviewedAt: s.reviewed_at, validUntil: s.valid_until })),
       eligibilityUntil: m.eligibility_until,
@@ -321,7 +371,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       separateFundedFileUsd: Math.round(tariff.separateFundedFileCents/100),
       automaticFileBilling: tariff.automaticFileBilling,
       termsVersion,
-      checkoutEnabled: releaseGatesOpen(),
+      checkoutEnabled: gatesOpen,
       subscription: {
         active: m.status==='active',
         status: m.status || 'none',
@@ -329,11 +379,13 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
         hasPendingCheckout: Boolean(m.attempt && !m.subscription)
       },
       consent: {
+        canCollect: Boolean(gatesOpen && validStates && !m.subscription && !m.status),
         valid: consentValid,
         consentRef: m.consent_ref || null,
         consentAt: m.consent_at || null,
         consentStates: m.consent_states || null,
         terms: m.terms || null,
+        nextRenewalTimestamp,
         prompt: consentPrompt
       },
       ceBenefit: {
@@ -342,12 +394,15 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       },
       pendingStateChanges,
       manualCancelRequests,
+      notifications,
       supportEmail: SUPPORT_EMAIL
     })
   }
 
-  // POST /billing/consent — immutable pre-checkout consent evidence capture
+  // POST /billing/consent — immutable pre-checkout consent evidence capture.
+  // STRICTLY BLOCKED whenever billing release gates are closed!
   async function recordConsent(m, req) {
+    ok(releaseGatesOpen(), 503)
     const body=await readJsonBody(req)
     ok(body?.confirmed===true, 400)
     ok(!m.subscription && !m.status, 409)
@@ -365,12 +420,23 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
     ok(activeTerms.length>0 && body.terms===activeTerms, 403)
     const monthlyCents=monthlyCentsForCount(states.length)
     const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
-    const targetPrice=prices[states.length-1] || m.price
-    ok(typeof targetPrice==='string' && targetPrice.trim().length>0, 503)
+    const targetPrice=prices[states.length-1]
+    ok(id(targetPrice,'price'), 503)
+    // Verify nextRenewalLabel matches actual Stripe calendar month anchor (allow +-5 min clock skew)
+    const expectedRenewal=stripeNextMonthlyRenewalLabel(now)
+    const allowedRenewals=new Set([
+      expectedRenewal,
+      stripeNextMonthlyRenewalLabel(now-60),
+      stripeNextMonthlyRenewalLabel(now+60),
+      stripeNextMonthlyRenewalLabel(now-120),
+      stripeNextMonthlyRenewalLabel(now+120)
+    ])
+    const providedRenewal=String(body.nextRenewalLabel || '').trim()
+    ok(allowedRenewals.has(providedRenewal), 400)
     const rendered=renderConsentWording({
       states: dbCodes,
       monthlyCents,
-      nextRenewalLabel: body.nextRenewalLabel
+      nextRenewalLabel: providedRenewal
     })
     if (typeof body.exactWording === 'string') {
       ok(body.exactWording.trim()===rendered.exactWording, 400)
@@ -418,13 +484,20 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       )
       run('INSERT INTO reviews VALUES (?,?,?)', 'state_change:'+changeId, m.subject, 'state_change_requested')
     })
+    const notice=await recordAndNotify({
+      kind: 'state_change_requested',
+      subject: m.subject,
+      requestId: changeId,
+      states: requested.join(', ')
+    })
     return json(201, {
       id: changeId,
       status: 'pending_review',
       currentStates: current,
       requestedStates: requested,
       proposedMonthlyCents,
-      requestedAt: now
+      requestedAt: now,
+      notification: notice
     })
   }
 
@@ -448,13 +521,21 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       )
       run('INSERT INTO reviews VALUES (?,?,?)', 'manual_cancel:'+reqId, m.subject, 'manual_cancel_requested')
     })
+    const notice=await recordAndNotify({
+      kind: 'manual_cancel_received',
+      subject: m.subject,
+      requestId: reqId,
+      receivedAt: now,
+      effectiveAt: m.cancel_at ?? null
+    })
     return json(201, {
       id: reqId,
       status: 'received',
       channel,
       requestedAt: now,
       effectiveTargetAt: m.cancel_at ?? null,
-      supportEmail: SUPPORT_EMAIL
+      supportEmail: SUPPORT_EMAIL,
+      notification: notice
     })
   }
 
@@ -583,6 +664,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
     const item=s.items?.data?.[0]
     const matches=m.reserved_consent===snapshot(m) && s.metadata?.wccm_attempt===m.attempt &&
       s.items?.data?.length===1 && !s.items.has_more && item.quantity===1 && monthly(item.price,m)
+    let noticeEvent = null
     atomic(db,()=>{
       if(seen()) return
       const row=member(m.subject)
@@ -600,7 +682,22 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       }
       run('INSERT INTO reviews VALUES (?,?,?)',e.id,m.subject,
           !matches?'mismatch':canceled?'canceled':cancelAt?'cancel_scheduled':status)
+      if (canceled && m.status !== 'canceled') {
+        noticeEvent = { kind: 'subscription_canceled', subject: m.subject, effectiveAt: cancelAt || clock() }
+      } else if (cancelAt && !m.cancel_at) {
+        noticeEvent = { kind: 'subscription_cancel_scheduled', subject: m.subject, effectiveAt: cancelAt }
+      } else if (status === 'active' && m.status !== 'active') {
+        noticeEvent = {
+          kind: 'subscription_activated',
+          subject: m.subject,
+          states: m.consent_states,
+          monthlyUsd: Math.round(m.monthly_cents / 100)
+        }
+      }
     })
+    if (noticeEvent) {
+      await recordAndNotify(noticeEvent)
+    }
     return json(200)
   }
   // authenticate must return a server-verified, WCCM-scoped session subject.
@@ -610,6 +707,18 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
       const url=new URL(req.url)
       const path=url.pathname
       ok(env.RUNTIME==='production' && env.MERCHANT==='WCCM')
+
+      // Public Supabase Auth configuration for private portal login UI (publishable key only, no secrets)
+      if (path==='/billing/auth/config') {
+        ok(req.method==='GET', 405)
+        const configured = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(env.AUTH_ORIGIN || '') &&
+          /^sb_publishable_[\w-]+$/.test(env.AUTH_PUBLIC_KEY || '')
+        return json(200, {
+          configured,
+          authOrigin: configured ? env.AUTH_ORIGIN : null,
+          authPublicKey: configured ? env.AUTH_PUBLIC_KEY : null
+        })
+      }
 
       // Internal server-to-server or member-authenticated OurMTG entitlement check
       if (path==='/billing/entitlement') {

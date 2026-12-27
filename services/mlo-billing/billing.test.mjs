@@ -271,7 +271,7 @@ test('pending session cannot be reused with a new consent or another state at sa
   assert.equal(f.row().status,'review')
 })
 
-import { auditRenewals, renderConsentWording } from './billing.mjs'
+import { auditRenewals, renderConsentWording, stripeNextMonthlyRenewalLabel } from './billing.mjs'
 
 test('GET /billing/me exposes safe portal state even when CHECKOUT is off', async () => {
   const f = fixture()
@@ -294,25 +294,30 @@ test('GET /billing/me exposes safe portal state even when CHECKOUT is off', asyn
   assert.equal(body.consent.prompt.buttonLabel, 'Pay $129 and start monthly membership')
 })
 
-test('POST /billing/consent stores immutable evidence and blocks tampering', async () => {
+test('POST /billing/consent stores immutable evidence, blocks closed gates and tampering', async () => {
   const f = fixture()
   const handle = billing({ db: f.db, env: f.env, clock: () => f.time, authenticate: async () => f.user })
+  const nextLabel = stripeNextMonthlyRenewalLabel(f.time)
   const postConsent = (payload) => handle(new Request('https://westcoastcapitalmortgage.com/billing/consent', {
     method: 'POST',
     headers: { origin: 'https://westcoastcapitalmortgage.com', authorization: 'Bearer dummy', 'content-type': 'application/json' },
     body: JSON.stringify(payload)
   }))
+  // Block consent when billing gates are closed
+  f.env.CHECKOUT = 'off'
+  assert.equal((await postConsent({ confirmed: true, terms: 'v1', states: ['CA'], nextRenewalLabel: nextLabel })).status, 503)
+  f.env.CHECKOUT = 'enabled'
   // Reject unchecked box
-  assert.equal((await postConsent({ confirmed: false, terms: 'v1', states: ['CA'], nextRenewalLabel: '2027-01-25 18:00 UTC' })).status, 400)
+  assert.equal((await postConsent({ confirmed: false, terms: 'v1', states: ['CA'], nextRenewalLabel: nextLabel })).status, 400)
   // Reject browser state tampering
-  assert.equal((await postConsent({ confirmed: true, terms: 'v1', states: ['CA', 'FL'], nextRenewalLabel: '2027-01-25 18:00 UTC' })).status, 403)
-  // Valid consent
-  const prompt = renderConsentWording({ states: ['CA'], monthlyCents: 12900, nextRenewalLabel: '2027-01-25 18:00 UTC' })
+  assert.equal((await postConsent({ confirmed: true, terms: 'v1', states: ['CA', 'FL'], nextRenewalLabel: nextLabel })).status, 403)
+  // Valid consent with exact Stripe calendar anchor
+  const prompt = renderConsentWording({ states: ['CA'], monthlyCents: 12900, nextRenewalLabel: nextLabel })
   const okRes = await postConsent({
     confirmed: true,
     terms: 'v1',
     states: ['CA'],
-    nextRenewalLabel: '2027-01-25 18:00 UTC',
+    nextRenewalLabel: nextLabel,
     exactWording: prompt.exactWording
   })
   assert.equal(okRes.status, 201)

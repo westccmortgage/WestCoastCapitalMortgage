@@ -51,14 +51,14 @@ export function server(handle) {
         const content=await readFile(join(HERE, asset.file), 'utf8')
         res.writeHead(200, {
           'Content-Type': asset.type,
-          'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://westcoastcapitalmortgage.com; frame-ancestors 'none'",
+          'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://westcoastcapitalmortgage.com https://*.supabase.co; frame-ancestors 'none'",
           'Cache-Control': 'private, no-store'
         })
         res.end(content)
         return
       }
 
-      const isAllowedGet = req.method==='GET' && (pathname==='/billing/me' || pathname==='/billing/entitlement')
+      const isAllowedGet = req.method==='GET' && (pathname==='/billing/me' || pathname==='/billing/entitlement' || pathname==='/billing/auth/config')
       const isAllowedPost = req.method==='POST' && ALLOWED_POST.has(pathname)
       if ((!isAllowedGet && !isAllowedPost) || req.headers['content-encoding']) {
         res.writeHead(400).end()

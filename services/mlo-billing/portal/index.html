@@ -41,6 +41,7 @@
   }
   header h1 { margin: 0; font-size: 1.05rem; letter-spacing: .04em; text-transform: uppercase; }
   header small { color: #b9d4f5; font-size: .82rem; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   main { max-width: 920px; margin: 28px auto; padding: 0 18px 48px; display: grid; gap: 20px; }
   .card {
     background: var(--card);
@@ -91,6 +92,8 @@
   .consent-box label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .94rem; }
   .consent-box input[type="checkbox"] { margin-top: 4px; width: 18px; height: 18px; flex: 0 0 auto; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+  .form-row label { display: grid; gap: 6px; font-size: .88rem; font-weight: 600; color: var(--navy); }
   button, .btn-link {
     display: inline-flex;
     align-items: center;
@@ -109,15 +112,16 @@
   button.primary:disabled { background: #9db3ce; cursor: not-allowed; }
   button.secondary, .btn-link.secondary { background: #fff; color: var(--navy); border-color: var(--border); }
   button.danger { background: #fff; color: #9c1f1f; border-color: #df9999; }
+  button.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); min-height: 34px; padding: 6px 12px; font-size: .82rem; }
   .state-checks { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
   .state-checks label {
     display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
     border: 1px solid var(--border); border-radius: 6px; background: #f8fafd; cursor: pointer; font-weight: 600;
   }
-  input[type="text"], input[type="password"], textarea {
+  input[type="email"], input[type="password"], input[type="text"], textarea {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit;
   }
-  ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
+  ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: .9rem; }
   footer { max-width: 920px; margin: 0 auto 32px; padding: 0 18px; font-size: .82rem; color: var(--muted); }
   [hidden] { display: none !important; }
 </style>
@@ -128,19 +132,33 @@
     <h1>West Coast Capital Mortgage · MLO Membership Portal</h1>
     <small>Private authenticated workspace · NMLS #2817729</small>
   </div>
-  <span class="badge pending" id="gate-badge">Billing: Checking status…</span>
+  <div class="header-right">
+    <span class="badge pending" id="gate-badge">Billing: Checking status…</span>
+    <span id="user-email-badge" style="font-size:.82rem;color:#dfebfb" hidden></span>
+    <button type="button" class="ghost" id="signout-btn" hidden>Sign out</button>
+  </div>
 </header>
 
 <main>
   <div id="status-banner" class="banner" hidden></div>
 
   <section class="card" id="auth-card">
-    <h2>Member session</h2>
-    <p class="muted">Sign in through your WCCM / OurMTG Supabase Auth session. Browser metadata or CRM emails are never accepted as authorization.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
-      <input id="token-input" type="password" placeholder="Verified Supabase Bearer token (provided by session)" style="flex:1;min-width:240px">
-      <button type="button" class="primary" id="load-btn">Load membership</button>
-    </div>
+    <h2>Sign in with your WCCM / OurMTG account</h2>
+    <p class="muted">Authenticated via Supabase Auth (confirmed email required). Browser metadata or CRM emails are never accepted as authorization.</p>
+    <form id="login-form">
+      <div class="form-row">
+        <label>Email address
+          <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <label>Password <span class="muted" style="font-weight:400">(leave blank to send a magic link)</span>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary" id="signin-btn">Sign in with password</button>
+        <button type="button" class="secondary" id="magiclink-btn">Email me a magic link</button>
+      </div>
+    </form>
   </section>
 
   <section class="card" id="summary-card" hidden>
@@ -163,15 +181,15 @@
   <section class="card" id="checkout-card" hidden>
     <h2>Pre-checkout authorization</h2>
     <div id="checkout-disabled-note" class="banner" hidden>
-      Billing activation is currently paused pending Stripe and compliance release approval. You can review your scope and terms, but no checkout session or charge can be created yet.
+      Billing activation is currently paused pending Stripe and compliance release approval. Consent collection and checkout are strictly blocked until final release.
     </div>
     <div class="consent-box">
       <label>
-        <input type="checkbox" id="consent-checkbox">
+        <input type="checkbox" id="consent-checkbox" disabled>
         <span id="consent-wording">Loading exact consent wording…</span>
       </label>
     </div>
-    <p class="muted">Consent evidence is recorded immutably before checkout. An inquiry or free OurMTG demo is never consent.</p>
+    <p class="muted">Consent evidence is recorded immutably only when release gates are open. An inquiry or free OurMTG demo is never consent.</p>
     <div class="actions">
       <button type="button" class="primary" id="pay-btn" disabled>Pay and start monthly membership</button>
     </div>
@@ -188,6 +206,7 @@
       <a class="btn-link secondary" id="email-cancel-link" href="mailto:westccmortgage@gmail.com?subject=Cancel%20MLO%20membership">Email westccmortgage@gmail.com</a>
     </div>
     <div id="manual-cancel-list" style="margin-top:14px"></div>
+    <div id="notifications-list" style="margin-top:14px"></div>
   </section>
 
   <section class="card" id="state-change-card" hidden>
