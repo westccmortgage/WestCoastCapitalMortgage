@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite'
 // Commercial decision 2026-12-26 PT. No file fee in any Stripe request.
 export const tariff=Object.freeze({baseCents:12900,extraStateCents:5000,
   separateFundedFileCents:49500,automaticFileBilling:false})
+export const ALLOWED_STATES=Object.freeze(['CA','FL','TX'])
+export const SUPPORT_EMAIL='westccmortgage@gmail.com'
 const home = 'https://westcoastcapitalmortgage.com/partner-with-us.html#mlo'
 const ok = (test, status = 503) => { if (!test) throw Object.assign(new Error('closed'), { status }) }
 const id = (x, prefix) => typeof x === 'string' && new RegExp('^'+prefix+'_[a-zA-Z0-9]+$').test(x)
@@ -12,6 +14,42 @@ const utc = () => Math.floor(Date.now()/1000)
 const json = (status, value = {}) => Response.json(value, { status, headers: {
   'Cache-Control':'private, no-store', 'Referrer-Policy':'no-referrer'
 }})
+
+export function monthlyCentsForCount(count) {
+  ok(Number.isInteger(count) && count>=1 && count<=3, 400)
+  return tariff.baseCents+(count-1)*tariff.extraStateCents
+}
+
+// Exact pre-checkout consent wording from MEMBERSHIP-TERMS.md.
+// Blocks unresolved placeholders, empty state lists, invalid amounts or missing renewal label.
+export function renderConsentWording({ states, monthlyCents, nextRenewalLabel }) {
+  ok(Array.isArray(states) && states.length>=1 && states.length<=3 &&
+     states.every(s=>ALLOWED_STATES.includes(s)), 400)
+  const expected=monthlyCentsForCount(states.length)
+  ok(monthlyCents===expected, 400)
+  const renewal=String(nextRenewalLabel||'').trim()
+  ok(renewal.length>=6 && renewal.length<=80 && !/[[\]{}]/.test(renewal), 400)
+  const monthlyUsd=String(Math.round(monthlyCents/100))
+  const stateList=[...states].sort().join(', ')
+  return {
+    exactWording:
+      `I select ${stateList}. I authorize West Coast Capital Mortgage Inc. ` +
+      `to charge USD ${monthlyUsd} today and every month starting with the ` +
+      `next renewal on ${renewal} until I cancel. I can stop renewal through ` +
+      `the billing portal or by emailing ${SUPPORT_EMAIL} before renewal. ` +
+      `I agree to the linked membership terms and refund policy. ` +
+      `This authorization covers membership only and excludes any funded-file fee.`,
+    buttonLabel: `Pay $${monthlyUsd} and start monthly membership`,
+    monthlyUsd,
+    stateList,
+    nextRenewalLabel: renewal
+  }
+}
+
+export function defaultNextRenewalLabel(nowSeconds) {
+  const next=new Date((nowSeconds+30*86400)*1000)
+  return next.toISOString().replace('T',' ').slice(0,16)+' UTC'
+}
 
 // One durable, local volume, one writer. Never run on ephemeral functions.
 export function ledger(path) {
@@ -45,6 +83,46 @@ export function ledger(path) {
     CREATE TABLE IF NOT EXISTS reviews(
       event TEXT PRIMARY KEY NOT NULL, subject TEXT NOT NULL, reason TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS consent_records(
+      consent_ref TEXT PRIMARY KEY NOT NULL,
+      subject TEXT NOT NULL REFERENCES members(subject),
+      approved_states TEXT NOT NULL,
+      exact_wording TEXT NOT NULL,
+      terms TEXT NOT NULL,
+      monthly_cents INTEGER NOT NULL,
+      currency TEXT NOT NULL CHECK(currency='usd'),
+      cadence TEXT NOT NULL CHECK(cadence='month'),
+      next_renewal_at TEXT NOT NULL,
+      consented_at INTEGER NOT NULL,
+      action TEXT NOT NULL
+    ) STRICT;
+    CREATE TRIGGER IF NOT EXISTS consent_records_immutable_update
+      BEFORE UPDATE ON consent_records BEGIN
+        SELECT RAISE(ABORT, 'consent_records are immutable');
+      END;
+    CREATE TRIGGER IF NOT EXISTS consent_records_immutable_delete
+      BEFORE DELETE ON consent_records BEGIN
+        SELECT RAISE(ABORT, 'consent_records are immutable');
+      END;
+    CREATE TABLE IF NOT EXISTS state_change_requests(
+      id TEXT PRIMARY KEY NOT NULL,
+      subject TEXT NOT NULL REFERENCES members(subject),
+      current_states TEXT NOT NULL,
+      requested_states TEXT NOT NULL,
+      proposed_monthly_cents INTEGER NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending_review','approved_for_renewal','rejected','canceled')),
+      requested_at INTEGER NOT NULL,
+      note TEXT NOT NULL DEFAULT ''
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS manual_cancel_requests(
+      id TEXT PRIMARY KEY NOT NULL,
+      subject TEXT NOT NULL REFERENCES members(subject),
+      subscription TEXT,
+      channel TEXT NOT NULL CHECK(channel IN ('portal_fallback','email')),
+      requested_at INTEGER NOT NULL,
+      effective_target_at INTEGER,
+      status TEXT NOT NULL CHECK(status IN ('received','confirmed','reconciled'))
+    ) STRICT;
   `)
   return db
 }
@@ -77,10 +155,84 @@ function monthly(p,m) {
     !Object.keys(p.currency_options || {}).some(code=>code!=='usd')
 }
 
+function parseStates(input) {
+  ok(Array.isArray(input) && input.length>=1 && input.length<=3, 400)
+  const normalized=input.map(s=>String(s||'').trim().toUpperCase())
+  ok(normalized.every(s=>ALLOWED_STATES.includes(s)), 400)
+  const unique=[...new Set(normalized)].sort()
+  ok(unique.length===normalized.length, 400)
+  return unique
+}
+
+async function readJsonBody(req, maxBytes=4096) {
+  const raw=Buffer.from(await req.arrayBuffer())
+  ok(raw.length>0 && raw.length<=maxBytes, 400)
+  try { return JSON.parse(raw.toString('utf8')) } catch { ok(false, 400) }
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false
+  const ba=Buffer.from(a), bb=Buffer.from(b)
+  return ba.length===bb.length && timingSafeEqual(ba, bb)
+}
+
+// Renewal eligibility audit helper: flags active members needing review or cancellation
+// before their next billing cycle (checklist requirement).
+export function auditRenewals(db, now=utc(), windowSeconds=7*86400) {
+  const cutoff=now+windowSeconds
+  const activeMembers=db.prepare("SELECT * FROM members WHERE status='active'").all()
+  const findings=[]
+  for (const m of activeMembers) {
+    const reasons=[]
+    if (m.eligibility_until <= cutoff) reasons.push('eligibility_expiring')
+    const states=db.prepare('SELECT * FROM approved_states WHERE subject=? ORDER BY state').all(m.subject)
+    const expiringStates=states.filter(s=>s.valid_until<=cutoff || !s.mlo_ref.trim() || !s.entity_ref.trim())
+    if (states.length===0 || expiringStates.length>0) reasons.push('state_approval_expiring')
+    if (m.consent_states !== states.map(s=>s.state).join(',')) reasons.push('state_scope_mismatch')
+    const pendingChanges=db.prepare(
+      "SELECT id, requested_states FROM state_change_requests WHERE subject=? AND status='pending_review'"
+    ).all(m.subject)
+    if (pendingChanges.length>0) reasons.push('pending_state_change')
+    const pendingCancels=db.prepare(
+      "SELECT id FROM manual_cancel_requests WHERE subject=? AND status='received'"
+    ).all(m.subject)
+    if (pendingCancels.length>0) reasons.push('manual_cancel_pending')
+    if (reasons.length>0) {
+      findings.push({
+        subject: m.subject,
+        subscription: m.subscription,
+        eligibilityUntil: m.eligibility_until,
+        approvedStates: states.map(s=>s.state),
+        reasons,
+        action: reasons.includes('manual_cancel_pending') || reasons.includes('eligibility_expiring') || reasons.includes('state_approval_expiring')
+          ? 'reconcile_or_schedule_cancel_before_renewal'
+          : 'review_before_renewal'
+      })
+    }
+  }
+  return findings
+}
+
 export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
   const get = (sql,...args)=>db.prepare(sql).get(...args)
+  const all = (sql,...args)=>db.prepare(sql).all(...args)
   const run = (sql,...args)=>db.prepare(sql).run(...args)
   const member = sub=>get('SELECT * FROM members WHERE subject=?',sub)
+
+  function releaseGatesOpen() {
+    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
+    return Boolean(
+      env.CHECKOUT==='enabled' && env.STRIPE_APPROVED==='yes' &&
+      env.LEGAL_APPROVED==='yes' && env.TARIFF_APPROVED==='yes' &&
+      env.STRIPE_REVIEW_REF?.trim() && env.TERMS?.trim() &&
+      id(env.PORTAL,'bpc') && id(env.ACCOUNT,'acct') &&
+      env.RUNTIME==='production' && env.MERCHANT==='WCCM' &&
+      /^rk_live_[A-Za-z0-9]{16,}$/.test(env.RESTRICTED_KEY || '') &&
+      /^whsec_[A-Za-z0-9]{16,}$/.test(env.SIGNING_SECRET || '') &&
+      prices.every(p=>id(p,'price')) && new Set(prices).size===3
+    )
+  }
+
   async function stripe(resource, fields, key) {
     const headers = {Authorization:'Bearer '+env.RESTRICTED_KEY,'Stripe-Version':'2024-06-20'}
     if(key) headers['Idempotency-Key']=key
@@ -96,6 +248,9 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
     const account=await stripe('account')
     ok(account.id===env.ACCOUNT && account.object==='account')
   }
+  function approvedStatesFor(subject) {
+    return all('SELECT * FROM approved_states WHERE subject=? ORDER BY state', subject)
+  }
   function allowed(m,now) {
     ok(env.CHECKOUT==='enabled' && env.STRIPE_APPROVED==='yes' &&
        env.LEGAL_APPROVED==='yes' && env.TARIFF_APPROVED==='yes' &&
@@ -103,14 +258,14 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
        id(env.PORTAL,'bpc'))
     const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
     ok(prices.every(p=>id(p,'price')) && new Set(prices).size===3)
-    const states=db.prepare('SELECT * FROM approved_states WHERE subject=? ORDER BY state').all(m.subject)
+    const states=approvedStatesFor(m.subject)
     // Never silently downgrade or bill a stale jurisdiction.
     const until=m.expires || now+3600
     ok(states.length>=1 && states.length<=3 &&
-       states.every(s=>['CA','FL','TX'].includes(s.state) && s.mlo_ref.trim() &&
+       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
          s.entity_ref.trim() && s.reviewed_at>0 && s.reviewed_at<=m.consent_at &&
          s.valid_until>until),403)
-    const cents=tariff.baseCents+(states.length-1)*tariff.extraStateCents
+    const cents=monthlyCentsForCount(states.length)
     ok(m.consent_states===states.map(s=>s.state).join(',') &&
        m.approval_ref.trim() && m.eligibility_until>until && m.consent_ref.trim() &&
        m.consent_at>0 && m.consent_at<=now && m.terms===env.TERMS &&
@@ -124,6 +279,225 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
   function sameConsent(a,b) {
     return snapshot(a)===snapshot(b)
   }
+
+  // GET /billing/me — private portal status view (never exposes secrets or Stripe keys)
+  function me(m) {
+    const now=clock()
+    const states=approvedStatesFor(m.subject)
+    const stateCodes=states.map(s=>s.state)
+    const validStates=states.length>=1 && states.length<=3 &&
+      states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
+        s.entity_ref.trim() && s.reviewed_at>0 && s.valid_until>now+3600)
+    const monthlyCents=validStates ? monthlyCentsForCount(states.length) : null
+    const nextRenewalLabel=defaultNextRenewalLabel(now)
+    const consentPrompt=validStates
+      ? renderConsentWording({ states: stateCodes, monthlyCents, nextRenewalLabel })
+      : null
+    const termsVersion=env.TERMS?.trim() || 'WCCM-MLO-2026-12-26-draft'
+    const consentValid=Boolean(
+      validStates &&
+      m.approval_ref?.trim() &&
+      m.eligibility_until>now+3600 &&
+      m.consent_ref?.trim() &&
+      m.consent_at>0 && m.consent_at<=now &&
+      m.terms===termsVersion &&
+      m.consent_states===stateCodes.join(',') &&
+      m.monthly_cents===monthlyCents &&
+      states.every(s=>s.reviewed_at<=m.consent_at)
+    )
+    const pendingStateChanges=all(
+      'SELECT id, current_states, requested_states, proposed_monthly_cents, status, requested_at FROM state_change_requests WHERE subject=? ORDER BY requested_at DESC LIMIT 10',
+      m.subject
+    )
+    const manualCancelRequests=all(
+      'SELECT id, channel, requested_at, effective_target_at, status FROM manual_cancel_requests WHERE subject=? ORDER BY requested_at DESC LIMIT 10',
+      m.subject
+    )
+    return json(200, {
+      approvedStates: states.map(s=>({ state: s.state, reviewedAt: s.reviewed_at, validUntil: s.valid_until })),
+      eligibilityUntil: m.eligibility_until,
+      monthlyCents,
+      monthlyUsd: monthlyCents ? Math.round(monthlyCents/100) : null,
+      separateFundedFileUsd: Math.round(tariff.separateFundedFileCents/100),
+      automaticFileBilling: tariff.automaticFileBilling,
+      termsVersion,
+      checkoutEnabled: releaseGatesOpen(),
+      subscription: {
+        active: m.status==='active',
+        status: m.status || 'none',
+        cancelAt: m.cancel_at || null,
+        hasPendingCheckout: Boolean(m.attempt && !m.subscription)
+      },
+      consent: {
+        valid: consentValid,
+        consentRef: m.consent_ref || null,
+        consentAt: m.consent_at || null,
+        consentStates: m.consent_states || null,
+        terms: m.terms || null,
+        prompt: consentPrompt
+      },
+      ceBenefit: {
+        status: 'pending_approval',
+        automaticEnrollment: false
+      },
+      pendingStateChanges,
+      manualCancelRequests,
+      supportEmail: SUPPORT_EMAIL
+    })
+  }
+
+  // POST /billing/consent — immutable pre-checkout consent evidence capture
+  async function recordConsent(m, req) {
+    const body=await readJsonBody(req)
+    ok(body?.confirmed===true, 400)
+    ok(!m.subscription && !m.status, 409)
+    const now=clock()
+    const states=approvedStatesFor(m.subject)
+    const dbCodes=states.map(s=>s.state)
+    ok(states.length>=1 && states.length<=3 &&
+       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
+         s.entity_ref.trim() && s.reviewed_at>0 && s.reviewed_at<=now &&
+         s.valid_until>now+3600) &&
+       m.approval_ref?.trim() && m.eligibility_until>now+3600, 403)
+    const requestedCodes=parseStates(body.states)
+    ok(requestedCodes.join(',')===dbCodes.join(','), 403)
+    const activeTerms=env.TERMS?.trim() || ''
+    ok(activeTerms.length>0 && body.terms===activeTerms, 403)
+    const monthlyCents=monthlyCentsForCount(states.length)
+    const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
+    const targetPrice=prices[states.length-1] || m.price
+    ok(typeof targetPrice==='string' && targetPrice.trim().length>0, 503)
+    const rendered=renderConsentWording({
+      states: dbCodes,
+      monthlyCents,
+      nextRenewalLabel: body.nextRenewalLabel
+    })
+    if (typeof body.exactWording === 'string') {
+      ok(body.exactWording.trim()===rendered.exactWording, 400)
+    }
+    const consentRef='cns_'+randomUUID().replace(/-/g,'')
+    atomic(db,()=>{
+      const row=member(m.subject)
+      ok(row && !row.subscription && !row.status && !row.attempt, 409)
+      run(
+        'INSERT INTO consent_records(consent_ref,subject,approved_states,exact_wording,terms,monthly_cents,currency,cadence,next_renewal_at,consented_at,action) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        consentRef, m.subject, dbCodes.join(','), rendered.exactWording, activeTerms,
+        monthlyCents, 'usd', 'month', rendered.nextRenewalLabel, now, 'checkbox_and_submit'
+      )
+      run(
+        'UPDATE members SET consent_states=?, terms=?, consent_at=?, consent_ref=?, price=?, monthly_cents=?, version=version+1 WHERE subject=?',
+        dbCodes.join(','), activeTerms, now, consentRef, targetPrice, monthlyCents, m.subject
+      )
+    })
+    return json(201, {
+      consentRef,
+      consentedAt: now,
+      approvedStates: dbCodes,
+      monthlyCents,
+      terms: activeTerms,
+      nextRenewalLabel: rendered.nextRenewalLabel
+    })
+  }
+
+  // POST /billing/state-change — stores proposed change in separate review table.
+  // Never overwrites active member record or opens a duplicate checkout.
+  async function requestStateChange(m, req) {
+    const body=await readJsonBody(req)
+    const requested=parseStates(body?.states)
+    const current=approvedStatesFor(m.subject).map(s=>s.state)
+    ok(requested.join(',')!==current.join(','), 409)
+    const note=String(body?.note || '').trim().slice(0, 240)
+    ok(!/\b\d{3}-\d{2}-\d{4}\b/.test(note), 400)
+    const now=clock()
+    const changeId='chg_'+randomUUID().replace(/-/g,'')
+    const proposedMonthlyCents=monthlyCentsForCount(requested.length)
+    atomic(db,()=>{
+      run(
+        "INSERT INTO state_change_requests(id,subject,current_states,requested_states,proposed_monthly_cents,status,requested_at,note) VALUES (?,?,?,?,?,'pending_review',?,?)",
+        changeId, m.subject, current.join(','), requested.join(','), proposedMonthlyCents, now, note
+      )
+      run('INSERT INTO reviews VALUES (?,?,?)', 'state_change:'+changeId, m.subject, 'state_change_requested')
+    })
+    return json(201, {
+      id: changeId,
+      status: 'pending_review',
+      currentStates: current,
+      requestedStates: requested,
+      proposedMonthlyCents,
+      requestedAt: now
+    })
+  }
+
+  // POST /billing/manual-cancel — timestamped manual cancellation fallback
+  async function requestManualCancel(m, req) {
+    ok(id(m.subscription,'sub') && m.status!=='canceled', 409)
+    let channel='portal_fallback'
+    if (req.body) {
+      const body=await readJsonBody(req)
+      if (body?.channel) {
+        ok(['portal_fallback','email'].includes(body.channel), 400)
+        channel=body.channel
+      }
+    }
+    const now=clock()
+    const reqId='mcn_'+randomUUID().replace(/-/g,'')
+    atomic(db,()=>{
+      run(
+        "INSERT INTO manual_cancel_requests(id,subject,subscription,channel,requested_at,effective_target_at,status) VALUES (?,?,?,?,?,?,'received')",
+        reqId, m.subject, m.subscription, channel, now, m.cancel_at ?? null
+      )
+      run('INSERT INTO reviews VALUES (?,?,?)', 'manual_cancel:'+reqId, m.subject, 'manual_cancel_requested')
+    })
+    return json(201, {
+      id: reqId,
+      status: 'received',
+      channel,
+      requestedAt: now,
+      effectiveTargetAt: m.cancel_at ?? null,
+      supportEmail: SUPPORT_EMAIL
+    })
+  }
+
+  // GET /billing/entitlement — authoritative server-side OurMTG entitlement check.
+  // Never grants access on Stripe redirect; requires webhook-verified active status + valid state approvals.
+  function entitlement(subject) {
+    const now=clock()
+    const m=member(subject)
+    if (!m) {
+      return json(200, { entitled: false, reason: 'not_found', approvedStates: [], ceStatus: 'pending_approval' })
+    }
+    const states=approvedStatesFor(m.subject)
+    const stateCodes=states.map(s=>s.state)
+    const validStates=states.length>=1 && states.length<=3 &&
+      states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
+        s.entity_ref.trim() && s.valid_until>now)
+    const scopeMatches=validStates && m.consent_states===stateCodes.join(',')
+    if (m.status!=='active' || !id(m.subscription,'sub')) {
+      return json(200, {
+        entitled: false,
+        reason: m.status==='review' ? 'under_review' : (m.status || 'inactive'),
+        approvedStates: [],
+        ceStatus: 'pending_approval'
+      })
+    }
+    if (m.eligibility_until<=now || !scopeMatches) {
+      return json(200, {
+        entitled: false,
+        reason: 'eligibility_expired_or_unverified',
+        approvedStates: [],
+        ceStatus: 'pending_approval'
+      })
+    }
+    return json(200, {
+      entitled: true,
+      status: 'active',
+      approvedStates: stateCodes,
+      cancelAt: m.cancel_at || null,
+      eligibilityUntil: m.eligibility_until,
+      ceStatus: 'pending_approval'
+    })
+  }
+
   async function checkout(m) {
     allowed(m,clock())
     await verifyMerchant()
@@ -233,11 +607,55 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc}) {
   // Neither a CRM email nor an ID passed by the browser is authorization.
   return async req=>{
     try {
+      const url=new URL(req.url)
+      const path=url.pathname
+      ok(env.RUNTIME==='production' && env.MERCHANT==='WCCM')
+
+      // Internal server-to-server or member-authenticated OurMTG entitlement check
+      if (path==='/billing/entitlement') {
+        ok(req.method==='GET', 405)
+        const internalKey=req.headers.get('x-wccm-internal-key')
+        if (internalKey) {
+          ok(env.INTERNAL_API_KEY && safeEqual(internalKey, env.INTERNAL_API_KEY), 401)
+          const subject=url.searchParams.get('subject')
+          ok(typeof subject==='string' && subject.length>0 && subject.length<=128, 400)
+          return entitlement(subject)
+        }
+        ok(/^Bearer \S+$/.test(req.headers.get('authorization') || ''), 401)
+        const subject=await authenticate(req.headers.get('authorization'))
+        ok(typeof subject==='string' && subject.length>0, 401)
+        return entitlement(subject)
+      }
+
+      if (path==='/billing/me') {
+        ok(req.method==='GET', 405)
+        ok(req.headers.get('origin')==='https://westcoastcapitalmortgage.com' &&
+           /^Bearer \S+$/.test(req.headers.get('authorization') || ''), 403)
+        const subject=await authenticate(req.headers.get('authorization'))
+        ok(typeof subject==='string' && subject.length>0, 401)
+        const m=member(subject)
+        ok(m && id(m.customer,'cus'), 403)
+        return me(m)
+      }
+
       ok(req.method==='POST',405)
-      ok(id(env.ACCOUNT,'acct') && env.RUNTIME==='production' && env.MERCHANT==='WCCM' &&
+
+      if (['/billing/consent','/billing/state-change','/billing/manual-cancel'].includes(path)) {
+        ok(req.headers.get('origin')==='https://westcoastcapitalmortgage.com' &&
+           /^Bearer \S+$/.test(req.headers.get('authorization') || ''), 403)
+        const subject=await authenticate(req.headers.get('authorization'))
+        ok(typeof subject==='string' && subject.length>0, 401)
+        const m=member(subject)
+        ok(m && id(m.customer,'cus'), 403)
+        if (path==='/billing/consent') return await recordConsent(m, req)
+        if (path==='/billing/state-change') return await requestStateChange(m, req)
+        return await requestManualCancel(m, req)
+      }
+
+      // Stripe-facing endpoints require full Stripe configuration
+      ok(id(env.ACCOUNT,'acct') &&
          /^rk_live_[A-Za-z0-9]{16,}$/.test(env.RESTRICTED_KEY) &&
          /^whsec_[A-Za-z0-9]{16,}$/.test(env.SIGNING_SECRET))
-      const path=new URL(req.url).pathname
       if(path==='/billing/webhook') return await webhook(req)
       ok(['/billing/checkout','/billing/cancel'].includes(path),404)
       ok(req.headers.get('origin')==='https://westcoastcapitalmortgage.com' &&

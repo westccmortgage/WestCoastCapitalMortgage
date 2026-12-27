@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WCCM MLO Membership Portal · Private</title>
+<style>
+  :root {
+    --navy: #0b2345;
+    --blue: #0b4487;
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --border: #d5dfec;
+    --text: #10253f;
+    --muted: #4b627d;
+    --warn-bg: #fff8e6;
+    --warn-border: #e6c675;
+    --ok-bg: #eef8f1;
+    --ok-border: #8bc49c;
+    --err-bg: #fdf1f1;
+    --err-border: #df9999;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 18px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.05rem; letter-spacing: .04em; text-transform: uppercase; }
+  header small { color: #b9d4f5; font-size: .82rem; }
+  main { max-width: 920px; margin: 28px auto; padding: 0 18px 48px; display: grid; gap: 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px 24px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 1.2rem; color: var(--navy); }
+  .muted { color: var(--muted); font-size: .92rem; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    background: #e8f0fa;
+    color: var(--navy);
+  }
+  .badge.active { background: var(--ok-bg); color: #175c2e; border: 1px solid var(--ok-border); }
+  .badge.pending { background: var(--warn-bg); color: #7a5200; border: 1px solid var(--warn-border); }
+  .banner {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: .92rem;
+    border: 1px solid var(--warn-border);
+    background: var(--warn-bg);
+    color: #5b3e00;
+  }
+  .banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: #164e27; }
+  .banner.err { background: var(--err-bg); border-color: var(--err-border); color: #7b1d1d; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
+  .stat {
+    background: #f8fafd;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .stat dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .stat dd { margin: 4px 0 0; font-size: 1.15rem; font-weight: 700; color: var(--navy); }
+  .consent-box {
+    background: #f8fafd;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 14px 0;
+  }
+  .consent-box label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: .94rem; }
+  .consent-box input[type="checkbox"] { margin-top: 4px; width: 18px; height: 18px; flex: 0 0 auto; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button, .btn-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 700;
+    font-size: .92rem;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid transparent;
+  }
+  button.primary { background: var(--blue); color: #fff; }
+  button.primary:disabled { background: #9db3ce; cursor: not-allowed; }
+  button.secondary, .btn-link.secondary { background: #fff; color: var(--navy); border-color: var(--border); }
+  button.danger { background: #fff; color: #9c1f1f; border-color: #df9999; }
+  .state-checks { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+  .state-checks label {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+    border: 1px solid var(--border); border-radius: 6px; background: #f8fafd; cursor: pointer; font-weight: 600;
+  }
+  input[type="text"], input[type="password"], textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit;
+  }
+  ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; }
+  footer { max-width: 920px; margin: 0 auto 32px; padding: 0 18px; font-size: .82rem; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>West Coast Capital Mortgage · MLO Membership Portal</h1>
+    <small>Private authenticated workspace · NMLS #2817729</small>
+  </div>
+  <span class="badge pending" id="gate-badge">Billing: Checking status…</span>
+</header>
+
+<main>
+  <div id="status-banner" class="banner" hidden></div>
+
+  <section class="card" id="auth-card">
+    <h2>Member session</h2>
+    <p class="muted">Sign in through your WCCM / OurMTG Supabase Auth session. Browser metadata or CRM emails are never accepted as authorization.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <input id="token-input" type="password" placeholder="Verified Supabase Bearer token (provided by session)" style="flex:1;min-width:240px">
+      <button type="button" class="primary" id="load-btn">Load membership</button>
+    </div>
+  </section>
+
+  <section class="card" id="summary-card" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <h2>Approved membership scope &amp; tariff</h2>
+      <span class="badge" id="sub-status-badge">—</span>
+    </div>
+    <dl class="grid-2">
+      <div class="stat"><dt>Approved states</dt><dd id="approved-states">—</dd></div>
+      <div class="stat"><dt>Monthly membership (USD)</dt><dd id="monthly-total">—</dd></div>
+      <div class="stat"><dt>Terms version</dt><dd id="terms-version">—</dd></div>
+      <div class="stat"><dt>Annual StateCourse CE</dt><dd id="ce-status">Unavailable · pending approval</dd></div>
+    </dl>
+    <p class="muted" style="margin-top:14px">
+      Pricing: 1 state = $129/mo, 2 states = $179/mo, 3 states = $229/mo (+$50 per additional approved state; CA, FL, TX only).
+      A separate <strong>$495 per funded file</strong> fee applies only under a separate written agreement and is never collected in Stripe checkout or automatic invoices.
+    </p>
+  </section>
+
+  <section class="card" id="checkout-card" hidden>
+    <h2>Pre-checkout authorization</h2>
+    <div id="checkout-disabled-note" class="banner" hidden>
+      Billing activation is currently paused pending Stripe and compliance release approval. You can review your scope and terms, but no checkout session or charge can be created yet.
+    </div>
+    <div class="consent-box">
+      <label>
+        <input type="checkbox" id="consent-checkbox">
+        <span id="consent-wording">Loading exact consent wording…</span>
+      </label>
+    </div>
+    <p class="muted">Consent evidence is recorded immutably before checkout. An inquiry or free OurMTG demo is never consent.</p>
+    <div class="actions">
+      <button type="button" class="primary" id="pay-btn" disabled>Pay and start monthly membership</button>
+    </div>
+  </section>
+
+  <section class="card" id="manage-card" hidden>
+    <h2>Manage membership &amp; cancellation</h2>
+    <p class="muted" id="cancel-info">
+      Use <strong>Manage membership → Cancel subscription</strong> to stop renewal at period end in the Stripe billing portal, or submit a timestamped manual cancellation request below.
+    </p>
+    <div class="actions">
+      <button type="button" class="danger" id="portal-cancel-btn">Manage membership → Cancel subscription</button>
+      <button type="button" class="secondary" id="manual-cancel-btn">Record timestamped manual cancellation</button>
+      <a class="btn-link secondary" id="email-cancel-link" href="mailto:westccmortgage@gmail.com?subject=Cancel%20MLO%20membership">Email westccmortgage@gmail.com</a>
+    </div>
+    <div id="manual-cancel-list" style="margin-top:14px"></div>
+  </section>
+
+  <section class="card" id="state-change-card" hidden>
+    <h2>Request state change (CA · FL · TX)</h2>
+    <p class="muted">
+      Proposed state changes are stored in a separate review queue and never overwrite your active membership or open a duplicate checkout.
+      After eligibility review and fresh consent, approved changes take effect at the next renewal without proration.
+    </p>
+    <div class="state-checks" id="state-checks">
+      <label><input type="checkbox" value="CA"> California (CA)</label>
+      <label><input type="checkbox" value="FL"> Florida (FL)</label>
+      <label><input type="checkbox" value="TX"> Texas (TX)</label>
+    </div>
+    <p class="muted" id="proposed-tier-preview">Select 1–3 states to preview monthly tier.</p>
+    <textarea id="state-change-note" rows="2" maxlength="240" placeholder="Optional note for compliance review (do not include borrower data or SSN)"></textarea>
+    <div class="actions">
+      <button type="button" class="secondary" id="state-change-btn">Submit state-change review request</button>
+    </div>
+    <div id="state-change-list" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<footer>
+  West Coast Capital Mortgage Inc. · NMLS #2817729 · CA DRE Corp #02440065 · FL OFR #MBR8669.
+  OurMTG access is granted only from server-verified active membership and eligibility — never on a Stripe redirect.
+</footer>
+<script src="/billing/portal/portal.js" defer></script>
+</body>
+</html>

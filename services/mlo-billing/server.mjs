@@ -1,6 +1,24 @@
 import { createServer } from 'node:http'
-import { pathToFileURL } from 'node:url'
+import { readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { billing, ledger } from './billing.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const PORTAL_FILES = Object.freeze({
+  '/billing/portal': { file: 'portal/index.html', type: 'text/html; charset=utf-8' },
+  '/billing/portal/': { file: 'portal/index.html', type: 'text/html; charset=utf-8' },
+  '/billing/portal/portal.js': { file: 'portal/portal.js', type: 'application/javascript; charset=utf-8' },
+})
+
+const ALLOWED_POST = new Set([
+  '/billing/checkout',
+  '/billing/cancel',
+  '/billing/webhook',
+  '/billing/consent',
+  '/billing/state-change',
+  '/billing/manual-cancel',
+])
 
 export function identity(env, transport=fetch) {
   return async authorization=>{
@@ -21,25 +39,47 @@ export function identity(env, transport=fetch) {
 export function server(handle) {
   return createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
+    res.setHeader('X-Content-Type-Options','nosniff')
+    res.setHeader('Referrer-Policy','no-referrer')
     try {
-      if(!['/billing/checkout','/billing/cancel','/billing/webhook'].includes(req.url) ||
-         req.method!=='POST' || req.headers['content-encoding']) {
+      const parsed=new URL(req.url || '/', 'https://westcoastcapitalmortgage.com')
+      const pathname=parsed.pathname
+
+      // Private portal static assets (served only from this private loopback service)
+      if (req.method==='GET' && PORTAL_FILES[pathname]) {
+        const asset=PORTAL_FILES[pathname]
+        const content=await readFile(join(HERE, asset.file), 'utf8')
+        res.writeHead(200, {
+          'Content-Type': asset.type,
+          'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://westcoastcapitalmortgage.com; frame-ancestors 'none'",
+          'Cache-Control': 'private, no-store'
+        })
+        res.end(content)
+        return
+      }
+
+      const isAllowedGet = req.method==='GET' && (pathname==='/billing/me' || pathname==='/billing/entitlement')
+      const isAllowedPost = req.method==='POST' && ALLOWED_POST.has(pathname)
+      if ((!isAllowedGet && !isAllowedPost) || req.headers['content-encoding']) {
         res.writeHead(400).end()
         return
       }
+
       let count=0
       const chunks=[]
-      for await(const chunk of req){
-        count+=chunk.length
-        if(count>262144){ res.writeHead(413).end(); return }
-        chunks.push(chunk)
+      if (req.method==='POST') {
+        for await(const chunk of req){
+          count+=chunk.length
+          if(count>262144){ res.writeHead(413).end(); return }
+          chunks.push(chunk)
+        }
       }
       const headers=new Headers()
-      for(const k of ['origin','authorization','stripe-signature']){
+      for(const k of ['origin','authorization','stripe-signature','x-wccm-internal-key','content-type']){
         if(req.headers[k]) headers.set(k,req.headers[k])
       }
       const result=await handle(new Request('https://westcoastcapitalmortgage.com'+req.url,
-        {method:'POST',headers,body:count?Buffer.concat(chunks):undefined}))
+        {method:req.method,headers,body:count?Buffer.concat(chunks):undefined}))
       res.writeHead(result.status,Object.fromEntries(result.headers))
       res.end(await result.text())
     }catch{res.writeHead(503).end()}

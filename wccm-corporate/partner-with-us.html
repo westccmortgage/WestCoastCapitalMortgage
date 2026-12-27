@@ -243,6 +243,13 @@ window.oaiq("init",{pixelId:"SJQeDxdLY3Jhg74ed29uyH"});
 #mlo .apply{background:#0b4487;color:#fff}
 #mlo a:hover{text-decoration:underline}
 #mlo .terms{font-size:.87rem;color:#38516d}
+#mlo .tier-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;padding:0;list-style:none}
+#mlo .tier-list li{background:#fff;border:1px solid #d5e2f2;border-radius:8px;padding:12px 14px}
+#mlo .tier-list strong{display:block;font-size:1.15rem;color:#0b2345}
+#mlo .tier-list span{font-size:.8rem;color:#38516d}
+.state-picks{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.state-picks label{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.9rem;padding:8px 12px;border:1px solid #cfd8e3;border-radius:6px;background:#fff;cursor:pointer}
+.state-picks input{width:auto;margin:0}
 .partner-form-grid label{min-width:0}
 .partner-form-grid select{max-width:100%}
 @media(max-width:820px){#mlo .wrap{grid-template-columns:minmax(0,1fr)}#mlo a{width:100%}}
@@ -288,8 +295,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <span class="eyebrow">LICENSED ORIGINATORS &nbsp; / &nbsp; CA · FL · TX</span>
         <h2 id="mlo-title">MLO Professional Membership</h2>
         <p>Who checks the guideline when two numbers disagree? Our proposed membership pairs a dedicated contact for scenario questions with CRM tools, marketing resources and administrative and compliance support.</p>
-        <p>We propose a fixed monthly membership and a separate fixed fee for defined services on each funded file, with no percentage split. Terms are subject to individual review.</p>
-        <p class="terms">After you apply, we review your license, the brokerage’s authority in your state and your employment classification. Activation requires approval and a written compensation agreement. Applying is free and does not guarantee sponsorship or employment.</p>
+        <p>We propose a fixed monthly membership based on your individually approved states in California, Florida and Texas, plus a separate $495 fixed fee for defined services on each funded file under a separate written agreement—never collected in membership checkout, with no percentage split.</p>
+        <ul class="tier-list" aria-label="Proposed monthly MLO membership tiers">
+          <li><strong>$129/mo</strong><span>1 approved state</span></li>
+          <li><strong>$179/mo</strong><span>2 approved states</span></li>
+          <li><strong>$229/mo</strong><span>3 approved states</span></li>
+        </ul>
+        <p class="terms">First state included; each additional approved state is $50/mo (CA, FL, TX only). After you apply, we review your license, the brokerage’s authority in your state and your employment classification. Activation requires approval, a written compensation agreement and private portal consent. Applying is free, no card is required and billing is not active until final approval.</p>
         <a class="apply" href="#conversation" data-mlo-choice="MLO membership review">Apply for membership review &rarr;</a>
       </div>
       <aside aria-label="OurMTG fictional file example">
@@ -375,6 +387,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <label>Current role<select name="role" required><option value="" selected disabled>Select one</option><option>Licensed Loan Officer</option><option>New or Aspiring Loan Officer</option><option>Real Estate Professional</option><option>Processor or Operations</option><option>Other</option></select></label>
           <label>Licensed?<select name="licensed" required><option value="" selected disabled>Select one</option><option>Yes</option><option>No</option><option>In progress</option></select></label>
           <label>Individual NMLS ID <span id="nmls-note">Required for licensed originators and membership review</span><input name="nmls" type="text" inputmode="numeric" pattern="[0-9]+" title="Enter your individual NMLS number using digits only"></label>
+          <div class="wide">
+            <span style="display:block;font-size:.85rem;font-weight:600;color:#0b2345">Target membership states (CA · FL · TX) <span style="font-weight:400;color:#4b627d">(optional — helps size review)</span></span>
+            <input type="hidden" name="target_states" id="target-states-hidden" value="">
+            <div class="state-picks" id="target-states-picks">
+              <label><input type="checkbox" value="CA"> CA</label>
+              <label><input type="checkbox" value="FL"> FL</label>
+              <label><input type="checkbox" value="TX"> TX</label>
+            </div>
+          </div>
           <label>Mortgage experience<select name="experience" required><option value="" selected disabled>Select one</option><option>New to mortgage</option><option>Less than 2 years</option><option>2–5 years</option><option>6–10 years</option><option>10+ years</option></select></label>
           <label class="wide">What would you like to discuss?<select name="priority" required><option value="" selected disabled>Select one</option><option>OurMTG demo</option><option>MLO membership review</option><option>Loan programs and lender access</option><option>Scenario and underwriting support</option><option>Marketing and referral growth</option><option>Technology and client tools</option><option>Leadership and team access</option></select></label>
           <label class="wide">Anything else we should know? Please omit borrower information. <span>(optional)</span><textarea name="message" rows="4"></textarea></label>
@@ -412,6 +433,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   role.addEventListener('change',update);
   choice.addEventListener('change',update);
   form.addEventListener('reset',function(){setTimeout(update,0);});
+  var picks=document.getElementById('target-states-picks'), hiddenStates=document.getElementById('target-states-hidden');
+  if(picks&&hiddenStates){
+    var syncStates=function(){
+      var vals=[];
+      picks.querySelectorAll('input[type="checkbox"]:checked').forEach(function(cb){vals.push(cb.value);});
+      hiddenStates.value=vals.join(',');
+    };
+    picks.addEventListener('change',syncStates);
+    form.addEventListener('reset',function(){setTimeout(syncStates,0);});
+  }
   window.addEventListener('pageshow',update);
   update();
 })();
