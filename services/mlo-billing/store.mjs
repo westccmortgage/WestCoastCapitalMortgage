@@ -190,7 +190,8 @@ export function createSupabaseStore({ url, serviceRoleKey, transport = fetch }) 
       fail(503, `Supabase REST ${path} failed (${res.status}): ${errText.slice(0, 160)}`)
     }
     if (res.status === 204) return null
-    return res.json()
+    const text = await res.text()
+    return text ? JSON.parse(text) : null
   }
 
   async function rpc(fnName, params) {
