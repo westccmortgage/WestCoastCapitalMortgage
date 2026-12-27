@@ -1,10 +1,21 @@
 # WCCM MLO membership billing · private release candidate
 
 **Off.** This directory is outside wccm-corporate, the Netlify publish directory.
-There is no public billing route, price, Stripe key, login widget, permission grant,
+There is no public billing route, live Price ID, Stripe key, login widget, permission grant,
 deployment job or Supabase migration in this change. No dependencies beyond Node 24.
 Run `node --test services/mlo-billing/billing.test.mjs` from the repository root.
-Tests use synthetic account and price data, in-memory SQLite and injected transports only.
+Tests use the approved amounts with synthetic account and Price IDs, in-memory SQLite and injected transports only.
+
+## Commercial decision · 26 December 2026 PT
+
+Owner approved USD 129 per month for one approved state plus USD 50 per additional
+approved state. The only current states are CA, FL and TX. One monthly USD line per
+member, quantity one. Configure distinct WCCM_PRICE_1 (12900 cents), WCCM_PRICE_2
+(17900 cents), WCCM_PRICE_3 (22900 cents). No arbitrary monthly amount override.
+USD 495 per funded file is separately priced and legally conditional. Never add
+it to Stripe billing, invoices, payroll, settlement or automatic deductions here.
+See [review draft and consent](MEMBERSHIP-TERMS.md). Approval of amounts does
+not approve the policy text, establish eligibility or switch on collections.
 
 ## Boundaries and provisioning
 
@@ -31,10 +42,21 @@ Tests use synthetic account and price data, in-memory SQLite and injected transp
   public form. No insert is executed by this guide. Times are UTC epoch seconds.
 
 ```sql
-INSERT INTO members(subject,customer,state,eligibility_until,approval_ref,
+INSERT INTO members(subject,customer,consent_states,eligibility_until,approval_ref,
                     terms,consent_at,consent_ref,price,monthly_cents)
 VALUES (?,?,?,?,?,?,?,?,?,?);
+-- Once per individually verified state in the selected membership scope.
+INSERT INTO approved_states(subject,state,mlo_ref,entity_ref,reviewed_at,valid_until)
+VALUES (?,?,?,?,?,?);
 ```
+
+Use a single transaction for initial provisioning. consent_states is the exact
+sorted comma-separated state list (example CA,TX). Never copy self-reported
+licenses into approved_states. Each row requires current independent MLO and
+WCCM evidence predating consent. Remove no state automatically on expiry.
+Use a fresh private ledger for this unreleased schema. Earlier draft SQLite
+files lack consent_states and reserved_consent and are incompatible. Never
+erase an existing ledger. Stop for a reviewed migration if any records exist.
 
 Only one WCCM tenant per ledger. Keep the subject/customer binding immutable.
 Freeze terms, price and approval records while a reservation is outstanding.
@@ -45,8 +67,9 @@ alone does not invalidate an issued URL or stop recurring billing.
 ## Release gates
 
 1. Obtain a written Stripe decision covering the described business (inquiry
-   sco_Vsr6cnstmGY6gJ alone is insufficient). Get signed legal and owner approval
-   of membership, monthly amount, cancellation, refunds and terms. The separate
+   sco_Vsr6cnstmGY6gJ alone is insufficient). The amounts are approved.
+   Obtain legal review and final sign-off on membership, cancellation, refunds
+   and terms. The separate
    funded-file service fee requires independent legal review and accounting.
    There is no file-fee endpoint, invoice item or second line here.
 2. Approve an always-on private WCCM host with a single Node 24 process and an
@@ -61,7 +84,7 @@ alone does not invalidate an issued URL or stop recurring billing.
    API version 2024-06-20 with the merchant before rollout. No payout, refund,
    price write or direct subscription write requested. Keep secrets in the
    host's server-only vault. Never log bearer tokens, URLs, signatures, payloads
-   or keys. Configure a dedicated monthly USD per-unit price and cancellation-only
+   or keys. Configure three dedicated monthly USD per-unit prices and cancellation-only
    portal with period-end cancellation and no plan switching. Configure public
    terms and support details for Checkout. Check discounts, taxes and invoice
    items separately before launch. Never use a customer with pending items.
@@ -69,7 +92,7 @@ alone does not invalidate an issued URL or stop recurring billing.
    MERCHANT=WCCM, ACCOUNT (verified merchant ID), DB_PATH (absolute private file),
    AUTH_ORIGIN (exact project HTTPS origin), AUTH_PUBLIC_KEY (publishable),
    RESTRICTED_KEY, SIGNING_SECRET (specific endpoint), PORTAL (configuration ID),
-   PRICE, MONTHLY_CENTS, TERMS (signed version) and STRIPE_REVIEW_REF (written
+   PRICE_1, PRICE_2, PRICE_3, TERMS (signed version) and STRIPE_REVIEW_REF (written
    decision reference). Only set STRIPE_APPROVED, LEGAL_APPROVED and TARIFF_APPROVED
    to yes after independently recording each approval. Keep CHECKOUT unset.
    Protect deployment settings with change control. Flags are operator assertions.
@@ -111,3 +134,23 @@ before any separate grant. Schedule review at cancel_at, verify final status
 and withdraw only the applicable benefit through approved procedures. Never
 delete loan records or change statutory record access on cancellation. OurMTG
 automation and live customer validation require separate work and approval.
+
+## Existing hosting assessment
+
+The WCCM Netlify project westccmortgage serves wccm-corporate. Keep static
+intake there. The rate-sheet Cloudflare Worker serves a different purpose.
+Neither is verified as a durable private Node/SQLite host. Do not deploy the
+ledger to a function's temporary disk or reuse another service's credentials.
+
+First evaluate existing WCCM Netlify Functions plus the shared GR CRM/OurMTG
+Supabase project. This can avoid a new hosting purchase only if the owners
+approve isolation and existing plan limits cover requests, backups and storage.
+Use a private billing schema with dedicated least-privilege database access.
+Deny browser roles and unrelated tenants access. Replace SQLite transactions
+with audited Postgres operations for eligibility + reservation, and receipt +
+versioned update + review insertion. Enforce unique customer, subscription,
+attempt and event IDs. Keep Stripe calls outside transactions. Replace the
+loopback HTTP wrapper with raw-body-preserving functions and test concurrency,
+retries, restore and cost ceilings before cutover. No migration, project access
+grant or hosting purchase is included. The current code still requires the
+single-host option above unless that adapter is implemented and authorized.
