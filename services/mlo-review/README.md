@@ -1,0 +1,12 @@
+# WCCM review inbox — staged only
+
+Node 24. From this folder run `node preview.mjs /tmp/inbox.html` for the offline synthetic walkthrough. No network, database, login or storage. With @electric-sql/pglite available in the development environment run `node --test review.test.mjs`. Never run the test fixture SQL on a hosted project.
+
+The application intake remains unchanged. One decision per submission and state at a time. A documents decision opens an internal task, with no email. Only a fresh human decision can close that state. Keep the reason and official evidence in the approved restricted file under the reference entered here. Check order is fixed: identity, license type/status, individual, company, sponsorship eligibility, regulatory clearance. Compare repeat NMLS submissions manually. An internal approval cannot write to qualification, reserve a price, change sponsorship, grant access or initiate checkout. Existing final qualification, terms, payment and regulatory controls still apply.
+
+## Before release
+
+* Confirm that active WCCM owner/admin staff are designated reviewers. Validate the existing direct Supabase Auth session on the WCCM staff origin. Never copy sessions from another host. Verify logout, expiry, live membership revocation and MFA using existing authorized staff and negative controls. Presence of an enrolled factor alone is insufficient.
+* Review review.sql after the existing intake migration on a private isolated staging database. Only the existing service role can call the RPC. Never expose its key or RPC credentials to a browser. Do not apply to production from this draft.
+* Only inside an authenticated staff shell, mount inbox.html behind the same staff and MFA guard as the data route. Call connectStaff with the existing in-memory access token getter. Clear the view on sign-out, inactivity or page restoration. Serve no-store with frame-ancestors 'none', strict nonce CSP, same-origin connect-src and no analytics. Bind handler.mjs review(request, env) to POST /staff/mlo/review only. Limit requests to 2 KiB before reading, disable request body and header logging. Keep WCCM_REVIEW_ENABLED unset until independent access QA. No deploy preview should inherit production secrets.
+* Confirm actual owner/admin access, no cross-tenant, anonymous or LO access, stale revision conflicts and one audit entry per confirmed action in staging. No real applicant decisions during QA. Initial implementation lists all non-QA records for authorized reviewers. Add server pagination before scaling.
