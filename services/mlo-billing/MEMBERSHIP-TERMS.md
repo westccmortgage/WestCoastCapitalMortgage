@@ -20,6 +20,24 @@ a commission rate, underwriting approval or access to files. WCCM separately
 reviews its own authority and your eligibility in each selected jurisdiction.
 Your affiliation, compensation and access arrangements require separate approval.
 
+## Proposed annual StateCourse CE benefit · unavailable pending approval
+
+WCCM proposes to include tuition for eligible annual StateCourse continuing
+education (CE) at no additional charge for active MLO members. A free demo
+or application does not qualify. Before enrollment each year, WCCM must
+confirm the specific course has current NMLS approval for the applicable
+credit year and meets your applicable licensing agency’s requirements.
+We will identify the approved hours and any state-specific modules covered
+for your individually approved membership states (CA, FL or TX). If a
+requirement is not covered, you remain responsible for completing it elsewhere.
+No approval date or full renewal coverage is guaranteed.
+
+Membership does not pay state or NMLS fees, including processing, credit
+banking, licensing or renewal fees. You remain responsible for completing
+the coursework, verifying that credit posts and meeting renewal deadlines.
+Do not delay required education while waiting for approval. No license,
+sponsorship, CE credit or renewal is guaranteed by paying membership dues.
+
 ## Recurring charge
 
 | Individually approved states on your schedule | Monthly USD |
@@ -82,6 +100,41 @@ payment button. Block unresolved fields, expired evidence or missing terms.
 > This authorization covers membership only and excludes any funded-file fee.
 
 Button copy — **Pay $[monthly total] and start monthly membership**.
+
+## Internal CE controls · no automatic enrollment
+
+1. Keep this benefit off until compliance records documentary evidence of
+   provider authorization, course ID, approval dates, applicable CE year,
+   hours, delivery method and regulator-specific coverage. Recheck each
+   module annually and before enrollment. Confirm the right to include
+   tuition and secure approval of the final benefit and advertising copy.
+2. Authenticate the member and verify paid current service, no suspension,
+   active lawful affiliation and current MLO and WCCM authority for each
+   selected state through restricted records. A scheduled cancellation alone
+   does not end a paid period. Confirm each license type, agency, remaining
+   hours and deadlines with the member. Never infer eligibility from a
+   Stripe redirect, CRM tag or state count.
+3. With permission, review the member's NMLS education record for the current
+   and preceding years, including outside providers. Apply the
+   [NMLS successive-year rule](https://mortgage.nationwidelicensingsystem.org/knowledge/products/nmls/pubs/policyGuide/reference/policyGuide/maps/topics/nmlsPG_mloEd_SAFE_SuccesiveYear.html).
+   Exclude repeat courses in the same or consecutive years. Compare titles,
+   keywords and shared or licensed content even when IDs differ. Select
+   a different qualifying approved course when needed. If uncertain, hold
+   enrollment and explain any gap promptly. Never promise a substitute.
+4. Record one auditable decision per opaque member reference, year and
+   approved module. Send StateCourse only a single-use eligibility reference,
+   approved module, year and expiry. Collect necessary learner identity and
+   NMLS reporting information directly through secure provider enrollment
+   with consent. Confirm posted credit separately. Keep education records
+   out of Stripe and marketing tools. Never transfer borrower information,
+   loan documents, CRM exports or NMLS credentials.
+5. No enrollment integration, public claim or outreach authorization follows
+   from this draft. CE does not change any tier or funded-file arrangement.
+
+### Internal English copy options · approval required before use
+
+- “What if your WCCM membership covered annual CE tuition? We’re planning to include eligible StateCourse courses at no extra charge, subject to current-year NMLS approval and state coverage. Licensing and processing fees remain separate.”
+- “Licensed in more than one state? WCCM plans to include tuition for eligible StateCourse CE modules matched to your approved states. Availability depends on annual course approval and your education history. State and NMLS fees are separate.”
 
 ## Internal release checklist
 
