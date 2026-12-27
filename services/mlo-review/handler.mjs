@@ -1,4 +1,3 @@
-import {identity} from '../mlo-billing/server.mjs'
 const origin='https://westcoastcapitalmortgage.com'
 const reply=(status,data={})=>Response.json(data,{status,headers:{
  'cache-control':'private, no-store','x-content-type-options':'nosniff',
@@ -6,30 +5,31 @@ const reply=(status,data={})=>Response.json(data,{status,headers:{
 }})
 // Independently guarded staff API.
 export async function review(req,env,transport=fetch){
- const host=env.WCCM_AUTH_ORIGIN
- if(env.WCCM_REVIEW_ENABLED!=='staff-only' || host!==env.WCCM_SUPABASE_URL ||
+ const host=env.WCCM_SUPABASE_URL
+ if(env.WCCM_REVIEW_ENABLED!=='staff-only' ||
    !host || !env.WCCM_SUPABASE_SERVICE_ROLE_KEY) return reply(503)
  const h=req.headers
  if(req.url!==origin+'/staff/mlo/review'||req.method!=='POST'||h.get('origin')!==origin||
    h.get('sec-fetch-site')!=='same-origin'||h.get('content-type')!=='application/json'||
    h.get('x-wccm-review')!=='1') return reply(403)
- const token=h.get('authorization')
- if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(token))return reply(401)
+ const cookies=(h.get('cookie')||'').split(';').map(c=>c.trim()).filter(c=>c.startsWith('nf_jwt='))
+ if(cookies.length!==1||h.has('authorization'))return reply(401)
+ const token=cookies[0].slice(7)
+ if(!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return reply(401)
  try{
-  const user=await identity({AUTH_ORIGIN:host,AUTH_PUBLIC_KEY:env.WCCM_AUTH_PUBLIC_KEY},transport)(token)
-  if(!user)return reply(403)
-  const jwt=JSON.parse(Buffer.from(token.split('.')[1],'base64url'))
-  if(jwt.sub!==user||jwt.aal!=='aal2'||jwt.iss!==host+'/auth/v1'||!jwt.session_id||
-     !Number.isInteger(jwt.exp)||jwt.exp<=Date.now()/1000)return reply(403)
+  const me=await transport(origin+'/.netlify/identity/user',{headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)})
+  if(!me.ok)return reply(403)
+  const user=await me.json()
+  if(!user.id||!user.email||!user.confirmed_at||!user.invited_at)return reply(403)
   const raw=await req.text()
   if(raw.length>1500)return reply(413)
   const input=JSON.parse(raw)
   if(!['check','list','decide'].includes(input?.op))return reply(400)
   const key=env.WCCM_SUPABASE_SERVICE_ROLE_KEY
-  const res=await transport(host+'/rest/v1/rpc/wccm_staff_review',{
+  const res=await transport(host+'/rest/v1/rpc/wccm_identity_review',{
     method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000),
     headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json'},
-    body:JSON.stringify({p_user:user,p_session:jwt.session_id,p_input:input})
+    body:JSON.stringify({p_identity:user.id,p_address:user.email,p_input:input})
   })
   const data=await res.json()
   if(!res.ok)return reply(['40001','23505'].includes(data.code)?409:403)
