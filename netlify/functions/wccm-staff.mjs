@@ -16,7 +16,7 @@ export async function staff(req,env,send=fetch){
  if(req.method==='GET'&&['/staff/mlo','/staff/mlo/'].includes(url.pathname)){
   const nonce=randomBytes(20).toString('base64')
   headers['Content-Type']='text/html; charset=utf-8'
-  headers['Content-Security-Policy']="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+  headers['Content-Security-Policy']="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self' https://westccmortgage.netlify.app/.netlify/identity/; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   return new Response(page.replace('<script>','<script nonce="'+nonce+'">').replace('<style>','<style nonce="'+nonce+'">'),{headers})
  }
  if(url.pathname!=='/staff/mlo/review'||req.method!=='POST')return deny(404)

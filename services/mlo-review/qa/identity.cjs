@@ -15,16 +15,35 @@ for(let width of [375,1366]){
  const auth={access_token:jwt,refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer'}
  const req=(headers={})=>new Request(origin+'/staff/mlo/review',{method:'POST',headers:{origin,'sec-fetch-site':'same-origin','content-type':'application/json','x-wccm-review':'1',...headers},body:'{"op":"check"}'})
  const response=(u)=>Response.json(u)
- const api=async (url,opt)=>url.endsWith('/identity/user')?response(profile):url.endsWith('wccm_identity_review')&&JSON.parse(opt.body).p_identity===id?response([]):Response.error()
+ const api=async (url,opt)=>url==='https://westccmortgage.netlify.app/.netlify/identity/user'?response(profile):url.endsWith('wccm_identity_review')&&JSON.parse(opt.body).p_identity===id?response([]):Response.error()
  for(const [headers,status] of [[{},401],[{origin:'https://evil.invalid'},403],[{cookie:'nf_jwt='+jwt},200],[{cookie:'nf_jwt='+jwt+'; nf_jwt='+jwt},401]])assert.equal((await staff(req(headers),env,api)).status,status)
  for(const x of ['invited_at','confirmed_at','email','id'])assert.equal((await staff(req({cookie:'nf_jwt='+jwt}),env,async()=>response({...profile,[x]:null}))).status,403)
+ let rejection=0,verified=0
  await page.route('**/*',async route=>{
  const r=route.request(),url=new URL(r.url())
- assert.equal(url.origin,origin); 
- if(url.pathname.startsWith('/.netlify/identity/'))return route.fulfill({json:url.pathname.endsWith('/user')?profile:auth})
+ if(url.pathname.startsWith('/.netlify/identity/')){
+  assert.equal(url.origin,'https://westccmortgage.netlify.app')
+  const headers={'access-control-allow-origin':origin}
+  if(url.pathname.endsWith('/verify')){
+    verified++
+    if(rejection)return route.fulfill({status:rejection,headers,json:{msg:'Token has expired'}})
+  }
+  return route.fulfill({headers,json:url.pathname.endsWith('/user')?profile:auth})
+ }
+ assert.equal(url.origin,origin)
  const result=await staff(new Request(r.url(),{headers:{'sec-fetch-site':'same-origin',origin,...await r.allHeaders()},method:r.method(),body:r.postData()}),env,api)
  return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()})
  })
+ await page.goto(origin+'/staff/mlo#invite_token=never-issued')
+ await page.fill('#pass','example-demo-12345');await page.fill('#again','example-demo-12346');await page.click('#go')
+ assert.equal(verified,0);assert.match(await page.textContent('#notice'),/не совпадают/)
+ for(const [status,expected] of [[405,/Нет ответа/],[429,/Слишком много/],[422,/Ссылка недействительна/]]){
+  rejection=status
+  await page.fill('#pass','example-demo-12345');await page.fill('#again','example-demo-12345');await page.click('#go')
+  await page.waitForFunction(()=>document.querySelector('#notice').textContent.length>0)
+  assert.match(await page.textContent('#notice'),expected)
+ }
+ rejection=0
  for(const kind of ['invite','recovery']){
  await page.goto('about:blank');console.log(kind);await page.goto(origin+'/staff/mlo#'+kind+'_token=synthetic')
  await page.fill('#pass','example-demo-12345');await page.fill('#again','example-demo-12345');await page.click('#go')

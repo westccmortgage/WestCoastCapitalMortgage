@@ -17,7 +17,7 @@ export async function review(req,env,transport=fetch){
  const token=cookies[0].slice(7)
  if(!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return reply(401)
  try{
-  const me=await transport(origin+'/.netlify/identity/user',{headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)})
+  const me=await transport('https://westccmortgage.netlify.app/.netlify/identity/user',{headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)})
   if(!me.ok)return reply(403)
   const user=await me.json()
   if(!user.id||!user.email||!user.confirmed_at||!user.invited_at)return reply(403)
