@@ -7,7 +7,11 @@ export async function staff(req,env,send=fetch){
  const url=new URL(req.url)
  const headers={'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'}
  const deny=status=>new Response(null,{status,headers})
- if(url.origin!==origin||url.search||env.CONTEXT!=='production'||env.WCCM_MERCHANT!=='WCCM')return deny(404)
+ if(url.origin!==origin||env.CONTEXT!=='production'||env.WCCM_MERCHANT!=='WCCM')return deny(404)
+ if(url.search){
+  if(req.method!=='GET'||!['/staff/mlo','/staff/mlo/'].includes(url.pathname))return deny(404)
+  return new Response(null,{status:303,headers:{...headers,Location:origin+'/staff/mlo'}})
+ }
  if(env.WCCM_AUTH_ORIGIN!==db||env.WCCM_SUPABASE_URL?.replace(/\/$/,'')!==db||!env.WCCM_SUPABASE_SERVICE_ROLE_KEY)return deny(503)
  if(req.method==='GET'&&['/staff/mlo','/staff/mlo/'].includes(url.pathname)){
   const nonce=randomBytes(20).toString('base64')
