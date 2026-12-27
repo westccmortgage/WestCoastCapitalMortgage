@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { billing } from './billing.mjs'
 import { createSupabaseStore } from './store.mjs'
 import { identity } from './server.mjs'
+import { PORTAL_ASSETS } from './portal/assets.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const PORTAL_FILES = Object.freeze({
@@ -63,7 +64,11 @@ export function createNetlifyBillingHandler(envSource = process.env, { store: in
       try {
         content = await readFile(join(HERE, asset.file), 'utf8')
       } catch {
-        content = await readFile(join(process.cwd(), 'services/mlo-billing', asset.file), 'utf8')
+        try {
+          content = await readFile(join(process.cwd(), 'services/mlo-billing', asset.file), 'utf8')
+        } catch {
+          content = PORTAL_ASSETS[asset.file]
+        }
       }
       return new Response(content, {
         status: 200,
