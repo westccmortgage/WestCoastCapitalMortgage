@@ -20,4 +20,4 @@ export async function staff(req,env,send=fetch){
  return review(req,{...env,WCCM_SUPABASE_URL:db,WCCM_REVIEW_ENABLED:'staff-only'},send)
 }
 export default req=>staff(req,process.env)
-export const config={path:['/staff/mlo','/staff/mlo/review'],rateLimit:{windowLimit:40,windowSize:60,aggregateBy:['ip','domain']}}
+export const config={rateLimit:{windowLimit:40,windowSize:60,aggregateBy:['ip','domain']}}
