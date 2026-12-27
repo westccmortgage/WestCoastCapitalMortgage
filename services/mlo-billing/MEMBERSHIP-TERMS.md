@@ -131,6 +131,36 @@ Button copy — **Pay $[monthly total] and start monthly membership**.
 5. No enrollment integration, public claim or outreach authorization follows
    from this draft. CE does not change any tier or funded-file arrangement.
 
+### 2027 CE routing matrix · internal planning only
+
+| Agency | Year | Standalone CE hours | Provider ID / course IDs | Member eligibility | Credit banking | Approval |
+|---|---|---|---|---|---|---|
+| [CA-DRE](https://mortgage.nationwidelicensingsystem.org/knowledge/products/nmls/pubs/testingHbk/education/mlo_testing/state_specificReqs/mlo_testing_hbk_stateSpecific_CAdre.html) | 2027 | 7 SAFE + 1 elective | Pending / pending | Unconfirmed | Pending · 8 h / $12.40 | Pending |
+| [TX-SML](https://mortgage.nationwidelicensingsystem.org/knowledge/products/nmls/pubs/testingHbk/education/mlo_testing/state_specificReqs/mlo_testing_hbk_stateSpecific_TX_SML.html) | 2027 | 7 SAFE + 1 elective | Pending / pending | Unconfirmed | Pending · 8 h / $12.40 | Pending |
+| [TX-OCCC](https://mortgage.nationwidelicensingsystem.org/knowledge/products/nmls/pubs/testingHbk/education/mlo_testing/state_specificReqs/mlo_testing_hbk_stateSpecific_TX_occc.html) | 2027 | 7 SAFE + 1 elective | Pending / pending | Unconfirmed | Pending · 8 h / $12.40 | Pending |
+| [FL-OFR](https://mortgage.nationwidelicensingsystem.org/knowledge/products/nmls/pubs/testingHbk/education/mlo_testing/state_specificReqs/mlo_testing_hbk_stateSpecific_FL.html) | 2027 | 7 SAFE + 1 FL-specific | Pending / pending | Unconfirmed | Pending · 8 h / $12.40 | Pending |
+| [CA-DFPI](https://mortgage.nationwidelicensingsystem.org/knowledge/products/nmls/pubs/testingHbk/education/mlo_testing/state_specificReqs/mlo_testing_hbk_stateSpecific_CA_dfpi.html) | 2027 | 7 SAFE + 1 DFPI-specific | Pending / pending | Unconfirmed | Pending · 8 h / $12.40 | Pending |
+
+Count the national seven hours once per learner and credit year (3 federal law,
+2 ethics, 2 nontraditional lending). Match electives against all applicable
+agency requirements before enrollment. FL-OFR plus CA-DFPI requires both distinct
+state hours, totaling 9 hours with the shared core. Never sum standalone rows.
+Verify the learner's CE obligation, prior credits and successive-year compliance.
+Check the individual's license and WCCM's authority and actual affiliation
+separately for each agency. One approval does not establish another.
+
+Keep each route pending until written provider and course approvals are on file.
+Record all approved IDs and coverage in the matrix. In the restricted learner
+record, log eligibility evidence and date, payer, hours actually banked, posting
+date and confirmation reference. No credit is confirmed by this table.
+
+[NMLS credit banking](https://mortgage.nationwidelicensingsystem.org/knowledge/Products/nmls/pubs/aboutNMLS/reference/aboutNMLS/maps/topics/aboutNMLS_processingFees-1.html) costs $1.55 per hour effective January 1, 2027.
+Eight hours cost $12.40 and nine cost $13.95 for reporting alone. These amounts
+exclude course production, delivery and other licensing costs. **Payer for all
+rows under the draft** — member, outside membership tuition. WCCM coverage
+requires separate written authorization. Confirm who remits and disclose the
+actual cost before enrollment. Avoid duplicate recovery if already included.
+
 ### Internal English copy options · approval required before use
 
 - “What if your WCCM membership covered annual CE tuition? We’re planning to include eligible StateCourse courses at no extra charge, subject to current-year NMLS approval and state coverage. Licensing and processing fees remain separate.”
