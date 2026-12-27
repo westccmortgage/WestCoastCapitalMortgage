@@ -9,10 +9,23 @@
 <article id="login">
 <h1>Вход для сотрудников</h1><p>Используйте действующую учётную запись WCCM и код из приложения-аутентификатора.</p>
 <form id="signin" method="post">
-<div id="credentials"><label for="mail">Рабочая почта</label><input type="email" autocomplete="username" required id="mail">
+<div id="credentials"><label for="mail">Почта учётной записи</label><input type="email" autocomplete="username" required id="mail">
 <label for="pass">Пароль</label><input type="password" autocomplete="current-password" required id="pass"></div>
 <div hidden id="second"><label for="otp">Код двухфакторной защиты</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled required></div>
-<button class="primary" id="enter">Продолжить</button></form></article>
+<button class="primary" id="enter">Продолжить</button></form>
+<button type="button" id="forgot" style="margin-top:12px">Забыли пароль?</button>
+<form hidden id="sendReset" method="post">
+<p>Укажите подтверждённую почту учётной записи WCCM. Ссылка будет работать только в этом браузере на этом устройстве.</p>
+<label for="emailReset">Почта учётной записи</label><input id="emailReset" type="email" autocomplete="username" required>
+<button class="primary" id="sendLink">Отправить ссылку</button></form>
+<p id="notice" role="status"></p>
+<form hidden id="change" method="post">
+<p id="account"></p><p>Пароль изменится для общей учётной записи WCCM и OurMTG. Двухфакторная защита сохранится.</p>
+<label for="verify">Код из приложения-аутентификатора</label><input id="verify" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+<label for="newPass">Новый пароль · минимум 12 символов</label><input type="password" id="newPass" autocomplete="new-password" minlength="12" required>
+<label for="repeatPass">Повторите пароль</label><input type="password" id="repeatPass" autocomplete="new-password" minlength="12" required>
+<button class="primary" id="setPass">Сохранить пароль</button></form>
+<a hidden href="/staff/mlo" id="return">Вернуться ко входу</a></article>
 <p id="error" role="alert"></p>
 <main hidden id="desk"><nav><div class="row"><h2>Заявки MLO</h2><button id="exit">Выйти</button></div><div id="queue"></div></nav>
 <article id="detail" hidden>
@@ -103,11 +116,11 @@ function connectStaff(getToken){
 }
 const authBase='https://diqukqhbmqcheffhensp.supabase.co'
 let token='',factor='',key='',timer,expiry
-async function auth(path,data){
- const response=await fetch(authBase+'/auth/v1/'+path,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',redirect:'error',
+async function auth(path,data,method='POST'){
+ const response=await fetch(authBase+'/auth/v1/'+path,{method,mode:'cors',cache:'no-store',credentials:'omit',redirect:'error',
  headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
- body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
- if(!response.ok)throw Error()
+ body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
+ if(!response.ok)throw Error((await response.json().catch(()=>({}))).error_code||'failed')
  return response.status===204?{}:response.json()
 }
 function clearView(){document.body.replaceChildren();token='';clearTimeout(timer);clearTimeout(expiry)}
@@ -131,7 +144,7 @@ $('signin').onsubmit=async e=>{
    if(!res.ok||cfg.authOrigin!==authBase||!/^sb_publishable_[\w-]+$/.test(cfg.authPublicKey))throw Error()
    key=cfg.authPublicKey
    const signed=await auth('token?grant_type=password',{email:$('mail').value.trim(),password:$('pass').value})
-   token=signed.access_token
+   $('forgot').hidden=true;token=signed.access_token
    factor=signed.user.factors.find(f=>f.factor_type==='totp'&&f.status==='verified')?.id
    if(!token||!factor)throw Error()
    $('mail').disabled=$('pass').disabled=$('credentials').hidden=true
@@ -147,8 +160,93 @@ $('signin').onsubmit=async e=>{
  }catch{
   $('error').textContent='Не удалось подтвердить вход. Проверьте данные и повторите вход с действующим кодом WCCM.'
   if(token)await auth('logout?scope=local',{}).catch(()=>{})
-  factor=token='';$('mail').disabled=$('pass').disabled=$('credentials').hidden=false
+  $('forgot').hidden=false;factor=token='';$('mail').disabled=$('pass').disabled=$('credentials').hidden=false
   $('second').hidden=$('otp').disabled=true;$('enter').textContent='Продолжить'
  }finally{$('pass').value=$('otp').value='';$('enter').disabled=false}
 }
+// Browser-bound recovery. Only a short-lived PKCE verifier persists across the email click.
+const resetKey='wccm.staff.recovery.v1'
+const callback=location.origin+'/staff/mlo'
+const code=new URLSearchParams(location.search).get('code')
+if(location.search||location.hash)history.replaceState(null,'','/staff/mlo')
+async function settings(){
+ const r=await fetch('/billing/auth/config',{credentials:'omit',redirect:'error',cache:'no-store'})
+ const cfg=await r.json()
+ if(!r.ok||cfg.authOrigin!==authBase||!/^sb_publishable_[\w-]+$/.test(cfg.authPublicKey))throw Error()
+ key=cfg.authPublicKey
+}
+function recovery(){
+ $('signin').hidden=$('forgot').hidden=true;$('return').hidden=false
+ $('login').querySelector('h1').textContent='Восстановление пароля'
+ $('login').querySelector('p').hidden=true
+ $('pass').value='';$('error').textContent=''
+}
+$('forgot').onclick=()=>{
+ recovery();$('sendReset').hidden=false;$('emailReset').value=$('mail').value.trim();$('emailReset').focus()
+}
+function b64(data){return btoa(String.fromCharCode(...new Uint8Array(data))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
+$('sendReset').onsubmit=async e=>{
+ e.preventDefault()
+ if($('sendLink').disabled)return
+ $('sendLink').disabled=true
+ try{
+  await settings()
+  const verifier=b64(crypto.getRandomValues(new Uint8Array(48)))
+  const challenge=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))
+  const email=$('emailReset').value.trim().toLowerCase()
+  localStorage.setItem(resetKey,JSON.stringify({verifier,until:Date.now()+3600000}))
+  await auth('recover?redirect_to='+encodeURIComponent(callback),{email,code_challenge:challenge,code_challenge_method:'s256'})
+  $('sendReset').hidden=true
+  $('notice').textContent='Если адрес зарегистрирован, откройте письмо для сброса пароля в этом же браузере. Проверьте папку «Спам». Не пересылайте ссылку.'
+ }catch{
+  $('notice').textContent='Отправка не подтверждена. Разрешите хранение данных сайта, проверьте почту и подождите минуту перед новой попыткой.'
+  setTimeout(()=>{$('sendLink').disabled=false},60000)
+ }
+}
+async function finishRecovery(){
+ recovery()
+ try{
+  const saved=JSON.parse(localStorage.getItem(resetKey))
+  if(!saved||!(saved.until>Date.now())||!saved.verifier)throw Error()
+  await settings()
+  const r=await auth('token?grant_type=pkce',{auth_code:code,code_verifier:saved.verifier})
+  localStorage.removeItem(resetKey)
+  token=r.access_token
+  if(!token)throw Error()
+  const user=await auth('user',undefined,'GET')
+  factor=user.factors?.find(f=>f.factor_type==='totp'&&f.status==='verified')?.id
+  if(!factor||!user.email_confirmed_at||user.is_anonymous)throw Error()
+  $('account').textContent=user.email
+  $('change').hidden=false;idle()
+ }catch{
+  $('notice').textContent='Ссылка недействительна или открыта в другом браузере. Запросите новую ссылку из браузера, в котором откроете письмо.'
+  if(token)await auth('logout?scope=local',{}).catch(()=>{})
+  token=factor=''
+ }
+}
+$('change').onsubmit=async e=>{
+ e.preventDefault()
+ if($('setPass').disabled)return
+ if($('newPass').value!==$('repeatPass').value){$('notice').textContent='Пароли не совпадают.';return}
+ $('setPass').disabled=true
+ try{
+  const base='factors/'+encodeURIComponent(factor)+'/'
+  const challenge=await auth(base+'challenge',{})
+  const confirmed=await auth(base+'verify',{challenge_id:challenge.id,code:$('verify').value})
+  if(!confirmed.access_token)throw Error()
+  token=confirmed.access_token
+  const check=await fetch('/staff/mlo/review',{method:'POST',mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error',
+   headers:{'Content-Type':'application/json','X-WCCM-Review':'1',Authorization:'Bearer '+token},body:JSON.stringify({op:'check'})})
+  if(!check.ok)throw Error('staff')
+  const updated=await auth('user',{password:$('newPass').value},'PUT')
+  if(!updated.id)throw Error()
+  $('change').hidden=true
+  $('notice').textContent='Пароль сохранён. Вернитесь ко входу и используйте новый пароль.'
+  await auth('logout?scope=local',{}).catch(()=>{})
+  token=factor='';clearTimeout(timer)
+ }catch(err){
+  $('notice').textContent=err.message==='staff'?'Не удалось подтвердить право сотрудника WCCM. Пароль не изменён.':'Смена пароля не подтверждена. Проверьте свежий код и используйте новый надёжный пароль.'
+ }finally{$('verify').value=$('newPass').value=$('repeatPass').value='';$('setPass').disabled=false}
+}
+if(code)finishRecovery()
 </script></html>

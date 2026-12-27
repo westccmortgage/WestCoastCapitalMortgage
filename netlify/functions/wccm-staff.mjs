@@ -8,7 +8,7 @@ export async function staff(req,env,send=fetch){
  const headers={'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'}
  const deny=status=>new Response(null,{status,headers})
  if(url.origin!==origin||env.CONTEXT!=='production'||env.WCCM_MERCHANT!=='WCCM')return deny(404)
- if(url.search){
+ if(url.search&&!(req.method==='GET'&&url.pathname==='/staff/mlo'&&url.searchParams.size===1&&/^[a-zA-Z0-9_-]{16,180}$/.test(url.searchParams.get('code')||''))){
   if(req.method!=='GET'||!['/staff/mlo','/staff/mlo/'].includes(url.pathname))return deny(404)
   return new Response(null,{status:303,headers:{...headers,Location:origin+'/staff/mlo'}})
  }
