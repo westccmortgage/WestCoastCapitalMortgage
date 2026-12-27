@@ -7,6 +7,9 @@
   command = "python3 tools/normalize_primary_domain.py --deploy && python3 tools/normalize_ai_mortgage_review_brand.py && python3 tools/link_florida_jumbo_2026.py && python3 tools/strengthen_refinance_visibility_20260922.py && python3 scripts/disable_pending_state_pages_20260907.py && python3 tools/install_investor_links.py && python3 tools/install_review_footer_link.py && python3 tools/install_wccm_gtm.py && python3 tools/install_wccm_ads_readiness.py && python3 tools/install_early_845k_readiness.py && python3 tools/finalize_mortgage.py && python3 tools/install_ai_funnel_ctas.py && python3 tools/verify_wccm_clarity.py"
   publish = "wccm-corporate"
 
+[functions."mlo-billing"]
+  included_files = ["services/mlo-billing/portal/**"]
+
 # The older investment-property page now lives in the investor section.
 [[redirects]]
   from = "/investment-property-loans"
@@ -68,6 +71,20 @@
   to = "https://pegasuscng.com/go/:splat"
   status = 200
   force = true
+
+[[redirects]]
+  from = "/billing/*"
+  to = "/.netlify/functions/mlo-billing"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/billing/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "private, no-store"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
 
 [[headers]]
   for = "/*"
