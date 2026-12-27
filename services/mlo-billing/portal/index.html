@@ -133,99 +133,19 @@
     <small>Private authenticated workspace · NMLS #2817729</small>
   </div>
   <div class="header-right">
-    <span class="badge pending" id="gate-badge">Billing: Checking status…</span>
+    <span class="badge pending" id="gate-badge">Enrollment paused</span>
     <span id="user-email-badge" style="font-size:.82rem;color:#dfebfb" hidden></span>
     <button type="button" class="ghost" id="signout-btn" hidden>Sign out</button>
   </div>
 </header>
 
 <main>
-  <div id="status-banner" class="banner" hidden></div>
-
-  <section class="card" id="auth-card">
-    <h2>Sign in with your WCCM / OurMTG account</h2>
-    <p class="muted">Authenticated via Supabase Auth (confirmed email required). Browser metadata or CRM emails are never accepted as authorization.</p>
-    <form id="login-form">
-      <div class="form-row">
-        <label>Email address
-          <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
-        </label>
-        <label>Password <span class="muted" style="font-weight:400">(leave blank to send a magic link)</span>
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
-        </label>
-      </div>
-      <div class="actions">
-        <button type="submit" class="primary" id="signin-btn">Sign in with password</button>
-        <button type="button" class="secondary" id="magiclink-btn">Email me a magic link</button>
-      </div>
-    </form>
-  </section>
-
-  <section class="card" id="summary-card" hidden>
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <h2>Approved membership scope &amp; tariff</h2>
-      <span class="badge" id="sub-status-badge">—</span>
-    </div>
-    <dl class="grid-2">
-      <div class="stat"><dt>Approved states</dt><dd id="approved-states">—</dd></div>
-      <div class="stat"><dt>Monthly membership (USD)</dt><dd id="monthly-total">—</dd></div>
-      <div class="stat"><dt>Terms version</dt><dd id="terms-version">—</dd></div>
-      <div class="stat"><dt>Annual StateCourse CE</dt><dd id="ce-status">Unavailable · pending approval</dd></div>
-    </dl>
-    <p class="muted" style="margin-top:14px">
-      Pricing: 1 state = $129/mo, 2 states = $179/mo, 3 states = $229/mo (+$50 per additional approved state; CA, FL, TX only).
-      A separate <strong>$495 per funded file</strong> fee applies only under a separate written agreement and is never collected in Stripe checkout or automatic invoices.
-    </p>
-  </section>
-
-  <section class="card" id="checkout-card" hidden>
-    <h2>Pre-checkout authorization</h2>
-    <div id="checkout-disabled-note" class="banner" hidden>
-      Billing activation is currently paused pending Stripe and compliance release approval. Consent collection and checkout are strictly blocked until final release.
-    </div>
-    <div class="consent-box">
-      <label>
-        <input type="checkbox" id="consent-checkbox" disabled>
-        <span id="consent-wording">Loading exact consent wording…</span>
-      </label>
-    </div>
-    <p class="muted">Consent evidence is recorded immutably only when release gates are open. An inquiry or free OurMTG demo is never consent.</p>
-    <div class="actions">
-      <button type="button" class="primary" id="pay-btn" disabled>Pay and start monthly membership</button>
-    </div>
-  </section>
-
-  <section class="card" id="manage-card" hidden>
-    <h2>Manage membership &amp; cancellation</h2>
-    <p class="muted" id="cancel-info">
-      Use <strong>Manage membership → Cancel subscription</strong> to stop renewal at period end in the Stripe billing portal, or submit a timestamped manual cancellation request below.
-    </p>
-    <div class="actions">
-      <button type="button" class="danger" id="portal-cancel-btn">Manage membership → Cancel subscription</button>
-      <button type="button" class="secondary" id="manual-cancel-btn">Record timestamped manual cancellation</button>
-      <a class="btn-link secondary" id="email-cancel-link" href="mailto:westccmortgage@gmail.com?subject=Cancel%20MLO%20membership">Email westccmortgage@gmail.com</a>
-    </div>
-    <div id="manual-cancel-list" style="margin-top:14px"></div>
-    <div id="notifications-list" style="margin-top:14px"></div>
-  </section>
-
-  <section class="card" id="state-change-card" hidden>
-    <h2>Request state change (CA · FL · TX)</h2>
-    <p class="muted">
-      Proposed state changes are stored in a separate review queue and never overwrite your active membership or open a duplicate checkout.
-      After eligibility review and fresh consent, approved changes take effect at the next renewal without proration.
-    </p>
-    <div class="state-checks" id="state-checks">
-      <label><input type="checkbox" value="CA"> California (CA)</label>
-      <label><input type="checkbox" value="FL"> Florida (FL)</label>
-      <label><input type="checkbox" value="TX"> Texas (TX)</label>
-    </div>
-    <p class="muted" id="proposed-tier-preview">Select 1–3 states to preview monthly tier.</p>
-    <textarea id="state-change-note" rows="2" maxlength="240" placeholder="Optional note for compliance review (do not include borrower data or SSN)"></textarea>
-    <div class="actions">
-      <button type="button" class="secondary" id="state-change-btn">Submit state-change review request</button>
-    </div>
-    <div id="state-change-list" style="margin-top:14px"></div>
+  <section class="card">
+    <h2>Proposed WCCM membership · CA, FL and TX</h2>
+    <p>One approved state costs $199/month. The first 100 approved members pay $99/month for that state while continuously subscribed. Each additional approved state costs $50/month.</p>
+    <p>The separate $195 fee per closed, funded file requires a legally permitted written agreement. Processing is separate. Neither is part of membership checkout.</p>
+    <p>Enrollment and payments are paused. You can request a free OurMTG walkthrough without a card, account or borrower information. A request does not reserve a founding spot.</p>
+    <a href="/partner-with-us.html#mlo">Request a free walkthrough</a>
   </section>
 </main>
 
@@ -233,6 +153,6 @@
   West Coast Capital Mortgage Inc. · NMLS #2817729 · CA DRE Corp #02440065 · FL OFR #MBR8669.
   OurMTG access is granted only from server-verified active membership and eligibility — never on a Stripe redirect.
 </footer>
-<script src="/billing/portal/portal.js" defer></script>
+
 </body>
 </html>
