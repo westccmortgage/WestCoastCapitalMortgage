@@ -12,6 +12,18 @@
 
 # The older investment-property page now lives in the investor section.
 [[redirects]]
+  from = "/staff/mlo"
+  to = "/.netlify/functions/wccm-staff"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/staff/mlo/review"
+  to = "/.netlify/functions/wccm-staff"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/investment-property-loans"
   to = "/investor-loans"
   status = 301
