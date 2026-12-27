@@ -1,4 +1,4 @@
--- Staged only. Existing intake, staff directory and Auth tables are read-only.
+-- Staff review. Existing intake, staff directory and Auth tables are read-only.
 begin;
 create table public.wccm_review_log (
  application uuid not null references public.wccm_mlo_applications(id),
@@ -30,6 +30,7 @@ begin
   and s.id=p_session and s.aal='aal2' and f.status='verified'
   and s.oauth_client_id is null and (s.not_after is null or s.not_after>now())
  ) then raise insufficient_privilege; end if;
+ if p_input->>'op'='check' then return '[]'::jsonb; end if;
  if p_input->>'op'='decide' then
   a:=(p_input->>'id')::uuid; st:=p_input->>'state';
   perform from public.wccm_mlo_applications where id=a and not qa

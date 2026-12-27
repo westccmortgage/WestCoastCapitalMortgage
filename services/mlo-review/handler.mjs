@@ -4,7 +4,7 @@ const reply=(status,data={})=>Response.json(data,{status,headers:{
  'cache-control':'private, no-store','x-content-type-options':'nosniff',
  'cross-origin-resource-policy':'same-origin','referrer-policy':'no-referrer'
 }})
-// No public route. Enable independently of payment configuration after staff acceptance.
+// Independently guarded staff API.
 export async function review(req,env,transport=fetch){
  const host=env.WCCM_AUTH_ORIGIN
  if(env.WCCM_REVIEW_ENABLED!=='staff-only' || host!==env.WCCM_SUPABASE_URL ||
@@ -24,11 +24,11 @@ export async function review(req,env,transport=fetch){
   const raw=await req.text()
   if(raw.length>1500)return reply(413)
   const input=JSON.parse(raw)
-  if(!['list','decide'].includes(input?.op))return reply(400)
+  if(!['check','list','decide'].includes(input?.op))return reply(400)
   const key=env.WCCM_SUPABASE_SERVICE_ROLE_KEY
   const res=await transport(host+'/rest/v1/rpc/wccm_staff_review',{
     method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000),
-    headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
+    headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':'application/json'},
     body:JSON.stringify({p_user:user,p_session:jwt.session_id,p_input:input})
   })
   const data=await res.json()
