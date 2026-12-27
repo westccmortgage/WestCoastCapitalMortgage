@@ -5,24 +5,29 @@ import {PGlite} from '@electric-sql/pglite'
 import {review} from './handler.mjs'
 const uid='11111111-1111-4111-8111-111111111111',sid=crypto.randomUUID()
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
-test('closed by default; CSRF, server Auth, MFA and actor binding',async()=>{
+test('closed by default; CSRF, Netlify Identity, confirmed invitation and actor binding',async()=>{
  const origin='https://westcoastcapitalmortgage.com',host='https://example.supabase.co'
  const env={WCCM_AUTH_ORIGIN:host,WCCM_SUPABASE_URL:host,WCCM_REVIEW_ENABLED:'staff-only',
   WCCM_AUTH_PUBLIC_KEY:'sb_publishable_fixture',WCCM_SUPABASE_SERVICE_ROLE_KEY:'fixture'}
  const token=aal=>'Bearer test.'+Buffer.from(JSON.stringify({sub:uid,aal,session_id:sid,iss:host+'/auth/v1',exp:Date.now()/1000+60|0})).toString('base64url')+'.test'
  const req=(extra={})=>new Request(origin+'/staff/mlo/review',{method:'POST',headers:{
-  origin,'sec-fetch-site':'same-origin','x-wccm-review':'1','content-type':'application/json',authorization:token('aal2'),...extra},
+  origin,'sec-fetch-site':'same-origin','x-wccm-review':'1','content-type':'application/json',cookie:'nf_jwt=fixture.test.mock',...extra},
   body:JSON.stringify({op:'list',p_user:'ignored'})})
  let rpc=0
  const mock=async(url,init)=>{
-  if(url.endsWith('/auth/v1/user'))return Response.json({id:uid,email_confirmed_at:'ok',role:'authenticated'})
-  rpc++;assert.equal(JSON.parse(init.body).p_user,uid);return Response.json([])
+  if(url==='https://westccmortgage.netlify.app/.netlify/identity/user'){
+   assert.equal(init.headers.Authorization,'Bearer fixture.test.mock')
+   return Response.json({id:uid,confirmed_at:'ok',invited_at:'ok',email:'staff@example.test'})
+  }
+  assert.equal(url,host+'/rest/v1/rpc/wccm_identity_review')
+  rpc++;assert.equal(JSON.parse(init.body).p_identity,uid);return Response.json([])
  }
  assert.equal((await review(req(),{},mock)).status,503)
- for(const h of [{origin:'https://elsewhere.invalid'},{'sec-fetch-site':'cross-site'},{authorization:token('aal1')},{'x-wccm-review':''}]){
+ for(const h of [{origin:'https://elsewhere.invalid'},{'sec-fetch-site':'cross-site'},{'x-wccm-review':''}]){
   assert.equal((await review(req(h),env,mock)).status,403)
  }
- assert.equal((await review(req({authorization:''}),env,mock)).status,401)
+ assert.equal((await review(req({authorization:token('aal2')}),env,mock)).status,401)
+ assert.equal((await review(req({cookie:''}),env,mock)).status,401)
  assert.equal((await review(req(),env,async()=>new Response(null,{status:401}))).status,403)
  assert.equal(rpc,0)
  assert.equal((await review(req(),env,mock)).status,200);assert.equal(rpc,1)
@@ -43,15 +48,26 @@ test('isolated Postgres: tenant, MFA, RLS, checklist, confirmation, replay, audi
  insert into commercial_organizations values(1,'wccm','2817729','pilot');`)
  await db.exec(read('../mlo-billing/supabase/migrations/20261227_wccm_intake.sql'))
  await db.exec(read('review.sql'))
+ await db.exec(read('identity.sql'))
+ const check=async(id=sid,email='staff@example.test')=>db.query("select wccm_identity_review($1,$2,'{\"op\":\"check\"}') as ok",[id,email])
+ await assert.rejects(check())
+ await db.query("insert into wccm_staff_identity(identity_id,owner_id,verified_address) values ($1,$2,'staff@example.test')",[sid,uid])
+ await assert.rejects(check(uid))
+ await assert.rejects(check(sid,'other@example.test'))
+ assert.deepEqual((await check()).rows[0].ok,[])
+ await db.exec("update wccm_staff_identity set active=false")
+ await assert.rejects(check())
+ await db.exec("update wccm_staff_identity set active=true")
  await db.exec("select wccm_submit_mlo_application('123','Example','sample@example.com',array['CA','TX']);select wccm_submit_mlo_application('124','QA','qa@example.invalid',array['FL'])")
  const run=async(input={op:'list'})=>(await db.query('select wccm_staff_review($1,$2,$3) as result',[uid,sid,JSON.stringify(input)])).rows[0].result
  for(const role of ['anon','authenticated']){
-  await db.exec('set role '+role);await assert.rejects(run(),/permission denied/);await assert.rejects(db.query('select * from wccm_review_log'),/permission denied/);await db.exec('reset role')
+  await db.exec('set role '+role);await assert.rejects(check(),/permission denied/);await assert.rejects(run(),/permission denied/);await assert.rejects(db.query('select * from wccm_review_log'),/permission denied/);await db.exec('reset role')
  }
  for(const [table,col,bad,good] of [['commercial_organizations','slug','sandbox','wccm'],['commercial_organization_members','role','loan_officer','admin'],['commercial_organization_members','status','removed','active'],['auth.sessions','aal','aal1','aal2'],['auth.mfa_factors','status','unverified','verified']]){
   await db.exec("update "+table+" set "+col+"='"+bad+"'");await assert.rejects(run(),e=>e.code==='42501');await db.exec("update "+table+" set "+col+"='"+good+"'")
  }
  await db.exec('set role service_role')
+ await assert.rejects(check());
  const rows=await run();assert.equal(rows.length,1)
  const d={op:'decide',id:rows[0].id,state:'CA',nonce:crypto.randomUUID(),confirmed:true,decision:'approve',revision:0,checks:Array(6).fill(true),evidence:'REV-12'}
  for(const bad of [{state:'FL'},{confirmed:false},{checks:[true]},{checks:Array(6).fill(false)},{evidence:''}]){
