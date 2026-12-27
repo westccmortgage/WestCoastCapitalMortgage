@@ -2,6 +2,7 @@
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { createNotifier, SUPPORT_EMAIL } from './notify.mjs'
+import { createSqliteStore, memberSnapshot } from './store.mjs'
 
 export { SUPPORT_EMAIL }
 
@@ -23,11 +24,10 @@ export function monthlyCentsForCount(count) {
 }
 
 // Exact Stripe monthly billing cycle anchor calculation (calendar month with end-of-month clamping).
-// Example: Jan 31 -> Feb 28 (or Feb 29 in leap year); Mar 31 -> Apr 30; Dec 26 -> Jan 26.
 export function stripeNextMonthlyRenewalTimestamp(nowSeconds) {
   const d = new Date(nowSeconds * 1000)
   const year = d.getUTCFullYear()
-  const month = d.getUTCMonth() // 0-11
+  const month = d.getUTCMonth()
   const day = d.getUTCDate()
   const hours = d.getUTCHours()
   const minutes = d.getUTCMinutes()
@@ -45,7 +45,6 @@ export function stripeNextMonthlyRenewalLabel(nowSeconds) {
 }
 
 // Exact pre-checkout consent wording from MEMBERSHIP-TERMS.md.
-// Blocks unresolved placeholders, empty state lists, invalid amounts or missing renewal label.
 export function renderConsentWording({ states, monthlyCents, nextRenewalLabel }) {
   ok(Array.isArray(states) && states.length>=1 && states.length<=3 &&
      states.every(s=>ALLOWED_STATES.includes(s)), 400)
@@ -70,7 +69,7 @@ export function renderConsentWording({ states, monthlyCents, nextRenewalLabel })
   }
 }
 
-// One durable, local volume, one writer. Never run on ephemeral functions.
+// Local SQLite WAL ledger (tests & single-host loopback). Serverless uses createSupabaseStore().
 export function ledger(path) {
   ok(path === ':memory:' || path?.startsWith('/'))
   const db = new DatabaseSync(path)
@@ -154,15 +153,6 @@ export function ledger(path) {
   return db
 }
 
-function atomic(db, operation) {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = operation()
-    db.exec('COMMIT')
-    return result
-  } catch (e) { db.exec('ROLLBACK'); throw e }
-}
-
 function signature(bytes, header, secret, now) {
   const parts = (header || '').split(',').map(x=>x.trim())
   const timestamps = parts.filter(p=>/^t=\d+$/.test(p))
@@ -203,48 +193,94 @@ function safeEqual(a, b) {
   return ba.length===bb.length && timingSafeEqual(ba, bb)
 }
 
-// Renewal eligibility audit helper: flags active members needing review or cancellation
-// before their next billing cycle (checklist requirement).
-export function auditRenewals(db, now=utc(), windowSeconds=7*86400) {
-  const cutoff=now+windowSeconds
-  const activeMembers=db.prepare("SELECT * FROM members WHERE status='active'").all()
-  const findings=[]
-  for (const m of activeMembers) {
-    const reasons=[]
-    if (m.eligibility_until <= cutoff) reasons.push('eligibility_expiring')
-    const states=db.prepare('SELECT * FROM approved_states WHERE subject=? ORDER BY state').all(m.subject)
-    const expiringStates=states.filter(s=>s.valid_until<=cutoff || !s.mlo_ref.trim() || !s.entity_ref.trim())
-    if (states.length===0 || expiringStates.length>0) reasons.push('state_approval_expiring')
-    if (m.consent_states !== states.map(s=>s.state).join(',')) reasons.push('state_scope_mismatch')
-    const pendingChanges=db.prepare(
-      "SELECT id, requested_states FROM state_change_requests WHERE subject=? AND status='pending_review'"
-    ).all(m.subject)
-    if (pendingChanges.length>0) reasons.push('pending_state_change')
-    const pendingCancels=db.prepare(
-      "SELECT id FROM manual_cancel_requests WHERE subject=? AND status='received'"
-    ).all(m.subject)
-    if (pendingCancels.length>0) reasons.push('manual_cancel_pending')
-    if (reasons.length>0) {
-      findings.push({
-        subject: m.subject,
-        subscription: m.subscription,
-        eligibilityUntil: m.eligibility_until,
-        approvedStates: states.map(s=>s.state),
-        reasons,
-        action: reasons.includes('manual_cancel_pending') || reasons.includes('eligibility_expiring') || reasons.includes('state_approval_expiring')
-          ? 'reconcile_or_schedule_cancel_before_renewal'
-          : 'review_before_renewal'
-      })
-    }
+function allowedOrigin(originHeader, env) {
+  if (!originHeader) return false
+  if (originHeader === 'https://westcoastcapitalmortgage.com') return true
+  const extra = String(env.ALLOWED_ORIGIN || '').trim()
+  if (extra && originHeader === extra) return true
+  // Allow Netlify Deploy Previews ONLY when explicitly marked as preview context
+  if (env.CONTEXT === 'deploy-preview' && /^https:\/\/deploy-preview-\d+--[a-z0-9-]+\.netlify\.app$/i.test(originHeader)) {
+    return true
   }
-  return findings
+  return false
 }
 
-export function billing({db, env, authenticate, transport=fetch, clock=utc, notifier}) {
-  const get = (sql,...args)=>db.prepare(sql).get(...args)
-  const all = (sql,...args)=>db.prepare(sql).all(...args)
-  const run = (sql,...args)=>db.prepare(sql).run(...args)
-  const member = sub=>get('SELECT * FROM members WHERE subject=?',sub)
+// Renewal eligibility audit helper: works on both SQLite db and async Supabase store!
+export function auditRenewals(dbOrStore, now=utc(), windowSeconds=7*86400) {
+  const cutoff=now+windowSeconds
+  // Synchronous path for SQLite DatabaseSync (backward compatible with existing callers)
+  if (typeof dbOrStore?.prepare === 'function') {
+    const db = dbOrStore
+    const activeMembers=db.prepare("SELECT * FROM members WHERE status='active'").all()
+    const findings=[]
+    for (const m of activeMembers) {
+      const reasons=[]
+      if (m.eligibility_until <= cutoff) reasons.push('eligibility_expiring')
+      const states=db.prepare('SELECT * FROM approved_states WHERE subject=? ORDER BY state').all(m.subject)
+      const expiringStates=states.filter(s=>s.valid_until<=cutoff || !s.mlo_ref.trim() || !s.entity_ref.trim())
+      if (states.length===0 || expiringStates.length>0) reasons.push('state_approval_expiring')
+      if (m.consent_states !== states.map(s=>s.state).join(',')) reasons.push('state_scope_mismatch')
+      const pendingChanges=db.prepare(
+        "SELECT id FROM state_change_requests WHERE subject=? AND status='pending_review'"
+      ).all(m.subject)
+      if (pendingChanges.length>0) reasons.push('pending_state_change')
+      const pendingCancels=db.prepare(
+        "SELECT id FROM manual_cancel_requests WHERE subject=? AND status='received'"
+      ).all(m.subject)
+      if (pendingCancels.length>0) reasons.push('manual_cancel_pending')
+      if (reasons.length>0) {
+        findings.push({
+          subject: m.subject,
+          subscription: m.subscription,
+          eligibilityUntil: m.eligibility_until,
+          approvedStates: states.map(s=>s.state),
+          reasons,
+          action: reasons.includes('manual_cancel_pending') || reasons.includes('eligibility_expiring') || reasons.includes('state_approval_expiring')
+            ? 'reconcile_or_schedule_cancel_before_renewal'
+            : 'review_before_renewal'
+        })
+      }
+    }
+    return findings
+  }
+
+  // Async path for Supabase Postgres store
+  return (async () => {
+    const activeMembers = await dbOrStore.listActiveMembers()
+    const findings = []
+    for (const m of activeMembers) {
+      const reasons = []
+      if (m.eligibility_until <= cutoff) reasons.push('eligibility_expiring')
+      const [states, changes, cancels] = await Promise.all([
+        dbOrStore.getApprovedStates(m.subject),
+        dbOrStore.listStateChanges(m.subject),
+        dbOrStore.listManualCancels(m.subject)
+      ])
+      const expiringStates = states.filter(s => s.valid_until <= cutoff || !s.mlo_ref.trim() || !s.entity_ref.trim())
+      if (states.length === 0 || expiringStates.length > 0) reasons.push('state_approval_expiring')
+      if (m.consent_states !== states.map(s => s.state).join(',')) reasons.push('state_scope_mismatch')
+      if (changes.some(c => c.status === 'pending_review')) reasons.push('pending_state_change')
+      if (cancels.some(c => c.status === 'received')) reasons.push('manual_cancel_pending')
+      if (reasons.length > 0) {
+        findings.push({
+          subject: m.subject,
+          subscription: m.subscription,
+          eligibilityUntil: m.eligibility_until,
+          approvedStates: states.map(s => s.state),
+          reasons,
+          action: reasons.includes('manual_cancel_pending') || reasons.includes('eligibility_expiring') || reasons.includes('state_approval_expiring')
+            ? 'reconcile_or_schedule_cancel_before_renewal'
+            : 'review_before_renewal'
+        })
+      }
+    }
+    return findings
+  })()
+}
+
+export function billing({db, store: explicitStore, env, authenticate, transport=fetch, clock=utc, notifier}) {
+  const store = explicitStore || (db ? createSqliteStore(db) : null)
+  ok(store, 503)
   const dispatchNotice = notifier || createNotifier(env, transport)
 
   async function recordAndNotify(event) {
@@ -256,10 +292,14 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
       outcome = { channel: 'error', status: 'dispatch_failed' }
     }
     const noticeId = 'ntc_' + randomUUID().replace(/-/g, '')
-    run(
-      'INSERT INTO notifications(id,subject,kind,channel,status,sent_at) VALUES (?,?,?,?,?,?)',
-      noticeId, event.subject, event.kind, outcome.channel || 'unknown', outcome.status || 'recorded', now
-    )
+    await store.insertNotification({
+      id: noticeId,
+      subject: event.subject,
+      kind: event.kind,
+      channel: outcome.channel || 'unknown',
+      status: outcome.status || 'recorded',
+      sentAt: now
+    })
     return { id: noticeId, ...outcome }
   }
 
@@ -292,18 +332,14 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
     const account=await stripe('account')
     ok(account.id===env.ACCOUNT && account.object==='account')
   }
-  function approvedStatesFor(subject) {
-    return all('SELECT * FROM approved_states WHERE subject=? ORDER BY state', subject)
-  }
-  function allowed(m,now) {
+  async function allowed(m,now) {
     ok(env.CHECKOUT==='enabled' && env.STRIPE_APPROVED==='yes' &&
        env.LEGAL_APPROVED==='yes' && env.TARIFF_APPROVED==='yes' &&
        env.STRIPE_REVIEW_REF?.trim() && env.TERMS?.trim() &&
        id(env.PORTAL,'bpc'))
     const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
     ok(prices.every(p=>id(p,'price')) && new Set(prices).size===3)
-    const states=approvedStatesFor(m.subject)
-    // Never silently downgrade or bill a stale jurisdiction.
+    const states=await store.getApprovedStates(m.subject)
     const until=m.expires || now+3600
     ok(states.length>=1 && states.length<=3 &&
        states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
@@ -316,19 +352,20 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
        m.price===prices[states.length-1] && m.monthly_cents===cents,403)
     ok(!m.subscription && !m.status,409)
   }
-  function snapshot(row) {
-    return JSON.stringify([row.customer,row.price,row.consent_states,row.consent_ref,
-      row.consent_at,row.terms,row.approval_ref,row.monthly_cents])
-  }
   function sameConsent(a,b) {
-    return snapshot(a)===snapshot(b)
+    return memberSnapshot(a)===memberSnapshot(b)
   }
 
-  // GET /billing/me — private portal status view (never exposes secrets or Stripe keys)
-  function me(m) {
+  // GET /billing/me — private portal status view
+  async function me(m) {
     const now=clock()
     const gatesOpen=releaseGatesOpen()
-    const states=approvedStatesFor(m.subject)
+    const [states, pendingStateChanges, manualCancelRequests, notifications] = await Promise.all([
+      store.getApprovedStates(m.subject),
+      store.listStateChanges(m.subject),
+      store.listManualCancels(m.subject),
+      store.listNotifications(m.subject)
+    ])
     const stateCodes=states.map(s=>s.state)
     const validStates=states.length>=1 && states.length<=3 &&
       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
@@ -351,19 +388,8 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
       m.monthly_cents===monthlyCents &&
       states.every(s=>s.reviewed_at<=m.consent_at)
     )
-    const pendingStateChanges=all(
-      'SELECT id, current_states, requested_states, proposed_monthly_cents, status, requested_at FROM state_change_requests WHERE subject=? ORDER BY requested_at DESC LIMIT 10',
-      m.subject
-    )
-    const manualCancelRequests=all(
-      'SELECT id, channel, requested_at, effective_target_at, status FROM manual_cancel_requests WHERE subject=? ORDER BY requested_at DESC LIMIT 10',
-      m.subject
-    )
-    const notifications=all(
-      'SELECT id, kind, channel, status, sent_at FROM notifications WHERE subject=? ORDER BY sent_at DESC LIMIT 10',
-      m.subject
-    )
     return json(200, {
+      storage: store.kind,
       approvedStates: states.map(s=>({ state: s.state, reviewedAt: s.reviewed_at, validUntil: s.valid_until })),
       eligibilityUntil: m.eligibility_until,
       monthlyCents,
@@ -407,7 +433,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
     ok(body?.confirmed===true, 400)
     ok(!m.subscription && !m.status, 409)
     const now=clock()
-    const states=approvedStatesFor(m.subject)
+    const states=await store.getApprovedStates(m.subject)
     const dbCodes=states.map(s=>s.state)
     ok(states.length>=1 && states.length<=3 &&
        states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
@@ -422,7 +448,6 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
     const prices=[env.PRICE_1,env.PRICE_2,env.PRICE_3]
     const targetPrice=prices[states.length-1]
     ok(id(targetPrice,'price'), 503)
-    // Verify nextRenewalLabel matches actual Stripe calendar month anchor (allow +-5 min clock skew)
     const expectedRenewal=stripeNextMonthlyRenewalLabel(now)
     const allowedRenewals=new Set([
       expectedRenewal,
@@ -442,18 +467,17 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
       ok(body.exactWording.trim()===rendered.exactWording, 400)
     }
     const consentRef='cns_'+randomUUID().replace(/-/g,'')
-    atomic(db,()=>{
-      const row=member(m.subject)
-      ok(row && !row.subscription && !row.status && !row.attempt, 409)
-      run(
-        'INSERT INTO consent_records(consent_ref,subject,approved_states,exact_wording,terms,monthly_cents,currency,cadence,next_renewal_at,consented_at,action) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        consentRef, m.subject, dbCodes.join(','), rendered.exactWording, activeTerms,
-        monthlyCents, 'usd', 'month', rendered.nextRenewalLabel, now, 'checkbox_and_submit'
-      )
-      run(
-        'UPDATE members SET consent_states=?, terms=?, consent_at=?, consent_ref=?, price=?, monthly_cents=?, version=version+1 WHERE subject=?',
-        dbCodes.join(','), activeTerms, now, consentRef, targetPrice, monthlyCents, m.subject
-      )
+    await store.recordConsentAtomic({
+      consentRef,
+      subject: m.subject,
+      approvedStates: dbCodes.join(','),
+      exactWording: rendered.exactWording,
+      terms: activeTerms,
+      monthlyCents,
+      nextRenewalAt: rendered.nextRenewalLabel,
+      consentedAt: now,
+      action: 'checkbox_and_submit',
+      price: targetPrice
     })
     return json(201, {
       consentRef,
@@ -466,23 +490,24 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
   }
 
   // POST /billing/state-change — stores proposed change in separate review table.
-  // Never overwrites active member record or opens a duplicate checkout.
   async function requestStateChange(m, req) {
     const body=await readJsonBody(req)
     const requested=parseStates(body?.states)
-    const current=approvedStatesFor(m.subject).map(s=>s.state)
+    const current=(await store.getApprovedStates(m.subject)).map(s=>s.state)
     ok(requested.join(',')!==current.join(','), 409)
     const note=String(body?.note || '').trim().slice(0, 240)
     ok(!/\b\d{3}-\d{2}-\d{4}\b/.test(note), 400)
     const now=clock()
     const changeId='chg_'+randomUUID().replace(/-/g,'')
     const proposedMonthlyCents=monthlyCentsForCount(requested.length)
-    atomic(db,()=>{
-      run(
-        "INSERT INTO state_change_requests(id,subject,current_states,requested_states,proposed_monthly_cents,status,requested_at,note) VALUES (?,?,?,?,?,'pending_review',?,?)",
-        changeId, m.subject, current.join(','), requested.join(','), proposedMonthlyCents, now, note
-      )
-      run('INSERT INTO reviews VALUES (?,?,?)', 'state_change:'+changeId, m.subject, 'state_change_requested')
+    await store.insertStateChangeAtomic({
+      id: changeId,
+      subject: m.subject,
+      currentStates: current.join(','),
+      requestedStates: requested.join(','),
+      proposedMonthlyCents,
+      requestedAt: now,
+      note
     })
     const notice=await recordAndNotify({
       kind: 'state_change_requested',
@@ -514,12 +539,13 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
     }
     const now=clock()
     const reqId='mcn_'+randomUUID().replace(/-/g,'')
-    atomic(db,()=>{
-      run(
-        "INSERT INTO manual_cancel_requests(id,subject,subscription,channel,requested_at,effective_target_at,status) VALUES (?,?,?,?,?,?,'received')",
-        reqId, m.subject, m.subscription, channel, now, m.cancel_at ?? null
-      )
-      run('INSERT INTO reviews VALUES (?,?,?)', 'manual_cancel:'+reqId, m.subject, 'manual_cancel_requested')
+    await store.insertManualCancelAtomic({
+      id: reqId,
+      subject: m.subject,
+      subscription: m.subscription,
+      channel,
+      requestedAt: now,
+      effectiveTargetAt: m.cancel_at ?? null
     })
     const notice=await recordAndNotify({
       kind: 'manual_cancel_received',
@@ -540,14 +566,13 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
   }
 
   // GET /billing/entitlement — authoritative server-side OurMTG entitlement check.
-  // Never grants access on Stripe redirect; requires webhook-verified active status + valid state approvals.
-  function entitlement(subject) {
+  async function entitlement(subject) {
     const now=clock()
-    const m=member(subject)
+    const m=await store.getMember(subject)
     if (!m) {
       return json(200, { entitled: false, reason: 'not_found', approvedStates: [], ceStatus: 'pending_approval' })
     }
-    const states=approvedStatesFor(m.subject)
+    const states=await store.getApprovedStates(m.subject)
     const stateCodes=states.map(s=>s.state)
     const validStates=states.length>=1 && states.length<=3 &&
       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
@@ -580,7 +605,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
   }
 
   async function checkout(m) {
-    allowed(m,clock())
+    await allowed(m,clock())
     await verifyMerchant()
     const price=await stripe('prices/'+m.price+'?expand[]=currency_options')
     ok(monthly(price,m) && price.active===true)
@@ -589,21 +614,17 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
        portal.features?.subscription_cancel?.enabled===true &&
        portal.features.subscription_cancel.mode==='at_period_end' &&
        portal.features.subscription_update?.enabled===false)
-    const attempt=atomic(db,()=>{
-      const row=member(m.subject), now=clock()
-      ok(row && sameConsent(row,m),409)
-      allowed(row,now)
-      // Never open a second session after an ambiguous timeout or expired attempt.
-      // A human must reconcile in Stripe before releasing an abandoned reservation.
-      if(!row.attempt) {
-        ok(row.eligibility_until>now+3600,403)
-        run('UPDATE members SET attempt=?,started=?,expires=?,reserved_consent=? WHERE subject=?',
-            randomUUID(),now,now+3600,snapshot(row),m.subject)
-      }
-      const reserved=member(m.subject)
-      ok(reserved.reserved_consent===snapshot(reserved) && reserved.expires>now && reserved.eligibility_until>=reserved.expires,409)
-      return reserved
+
+    const now=clock()
+    const attempt=await store.reserveCheckoutAttempt({
+      subject: m.subject,
+      attempt: randomUUID(),
+      now,
+      expires: now+3600,
+      expectedSnapshot: memberSnapshot(m)
     })
+    await allowed(attempt, now)
+
     const session=await stripe('checkout/sessions',{
       mode:'subscription',customer:m.customer,'line_items[0][price]':m.price,
       'line_items[0][quantity]':'1', success_url:home, cancel_url:home,
@@ -611,9 +632,9 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
       'consent_collection[terms_of_service]':'required',
       expires_at:String(attempt.expires)
     },'wccm-'+attempt.attempt)
-    const latest=member(m.subject)
+    const latest=await store.getMember(m.subject)
     ok(latest && latest.attempt===attempt.attempt && sameConsent(latest,m),409)
-    allowed(latest,clock())
+    await allowed(latest,clock())
     ok(session.livemode && session.customer===m.customer &&
        session.currency==='usd' && session.amount_subtotal===m.monthly_cents &&
        session.amount_total===m.monthly_cents &&
@@ -621,6 +642,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
        new URL(session.url).origin==='https://checkout.stripe.com')
     return json(200,{url:session.url})
   }
+
   async function cancel(m) {
     ok(id(m.subscription,'sub') && id(env.PORTAL,'bpc') && m.status!=='canceled',409)
     await verifyMerchant()
@@ -633,6 +655,7 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
        new URL(portal.url).origin==='https://billing.stripe.com')
     return json(200,{url:portal.url})
   }
+
   async function webhook(req) {
     const raw=Buffer.from(await req.arrayBuffer())
     ok(raw.length<=262144,413)
@@ -643,72 +666,63 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
     if(!['customer.subscription.created','customer.subscription.updated',
          'customer.subscription.deleted','customer.subscription.paused',
          'customer.subscription.resumed'].includes(e.type)) return json(200)
-    const seen=()=>get('SELECT 1 FROM receipts WHERE event=?',e.id)
-    if(seen()) return json(200)
+    if(await store.hasReceipt(e.id)) return json(200)
     const o=e.data?.object
     ok(o?.object==='subscription' && id(o.id,'sub') && id(o.customer,'cus'),400)
-    const m=get('SELECT * FROM members WHERE customer=?',o.customer)
+    const m=await store.getMemberByCustomer(o.customer)
     if(!m || !m.attempt) return json(200)
     await verifyMerchant()
     if(m.subscription && m.subscription!==o.id) {
-      atomic(db,()=>{
-        if(seen()) return
-        run('INSERT INTO receipts VALUES (?,?)',e.id,clock())
-        run('INSERT INTO reviews VALUES (?,?,?)',e.id,m.subject,'unexpected_subscription')
-      })
+      await store.recordUnexpectedSubscription({ eventId: e.id, receivedAt: clock(), subject: m.subject })
       return json(200)
     }
-    // A fresh read prevents late deliveries undoing cancellation.
     const s=await stripe('subscriptions/'+o.id)
     ok(s.livemode && s.id===o.id && s.customer===m.customer,502)
     const item=s.items?.data?.[0]
-    const matches=m.reserved_consent===snapshot(m) && s.metadata?.wccm_attempt===m.attempt &&
+    const matches=m.reserved_consent===memberSnapshot(m) && s.metadata?.wccm_attempt===m.attempt &&
       s.items?.data?.length===1 && !s.items.has_more && item.quantity===1 && monthly(item.price,m)
-    let noticeEvent = null
-    atomic(db,()=>{
-      if(seen()) return
-      const row=member(m.subject)
-      ok(row && row.version===m.version && row.customer===m.customer &&
-         row.attempt===m.attempt && row.price===m.price && row.monthly_cents===m.monthly_cents,503)
-      run('INSERT INTO receipts VALUES (?,?)',e.id,clock())
-      const canceled=s.status==='canceled' || m.status==='canceled'
-      const status=canceled?'canceled':matches?s.status:'review'
-      const cancelAt=s.cancel_at || (s.cancel_at_period_end?s.current_period_end:null)
-      if(matches || m.subscription===s.id) {
-        run('UPDATE members SET subscription=?, status=?, cancel_at=?, version=version+1 WHERE subject=?',
-          s.id,status,cancelAt??null,m.subject)
-      } else {
-        run("UPDATE members SET status='review', version=version+1 WHERE subject=?",m.subject)
-      }
-      run('INSERT INTO reviews VALUES (?,?,?)',e.id,m.subject,
-          !matches?'mismatch':canceled?'canceled':cancelAt?'cancel_scheduled':status)
+    const canceled=s.status==='canceled' || m.status==='canceled'
+    const status=canceled?'canceled':matches?s.status:'review'
+    const cancelAt=s.cancel_at || (s.cancel_at_period_end?s.current_period_end:null)
+    const reviewReason=!matches?'mismatch':canceled?'canceled':cancelAt?'cancel_scheduled':status
+    const applied=await store.applyWebhookAtomic({
+      eventId: e.id,
+      receivedAt: clock(),
+      subject: m.subject,
+      expectedVersion: m.version,
+      expectedCustomer: m.customer,
+      expectedAttempt: m.attempt,
+      expectedPrice: m.price,
+      expectedMonthlyCents: m.monthly_cents,
+      subscription: s.id,
+      status,
+      cancelAt: cancelAt ?? null,
+      updateSub: Boolean(matches || m.subscription===s.id),
+      reviewReason
+    })
+    if (!applied?.duplicate) {
       if (canceled && m.status !== 'canceled') {
-        noticeEvent = { kind: 'subscription_canceled', subject: m.subject, effectiveAt: cancelAt || clock() }
+        await recordAndNotify({ kind: 'subscription_canceled', subject: m.subject, effectiveAt: cancelAt || clock() })
       } else if (cancelAt && !m.cancel_at) {
-        noticeEvent = { kind: 'subscription_cancel_scheduled', subject: m.subject, effectiveAt: cancelAt }
+        await recordAndNotify({ kind: 'subscription_cancel_scheduled', subject: m.subject, effectiveAt: cancelAt })
       } else if (status === 'active' && m.status !== 'active') {
-        noticeEvent = {
+        await recordAndNotify({
           kind: 'subscription_activated',
           subject: m.subject,
           states: m.consent_states,
           monthlyUsd: Math.round(m.monthly_cents / 100)
-        }
+        })
       }
-    })
-    if (noticeEvent) {
-      await recordAndNotify(noticeEvent)
     }
     return json(200)
   }
-  // authenticate must return a server-verified, WCCM-scoped session subject.
-  // Neither a CRM email nor an ID passed by the browser is authorization.
+
   return async req=>{
     try {
       const url=new URL(req.url)
       const path=url.pathname
       ok(env.RUNTIME==='production' && env.MERCHANT==='WCCM')
 
-      // Public Supabase Auth configuration for private portal login UI (publishable key only, no secrets)
       if (path==='/billing/auth/config') {
         ok(req.method==='GET', 405)
         const configured = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(env.AUTH_ORIGIN || '') &&
@@ -720,7 +734,6 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
         })
       }
 
-      // Internal server-to-server or member-authenticated OurMTG entitlement check
       if (path==='/billing/entitlement') {
         ok(req.method==='GET', 405)
         const internalKey=req.headers.get('x-wccm-internal-key')
@@ -728,50 +741,49 @@ export function billing({db, env, authenticate, transport=fetch, clock=utc, noti
           ok(env.INTERNAL_API_KEY && safeEqual(internalKey, env.INTERNAL_API_KEY), 401)
           const subject=url.searchParams.get('subject')
           ok(typeof subject==='string' && subject.length>0 && subject.length<=128, 400)
-          return entitlement(subject)
+          return await entitlement(subject)
         }
         ok(/^Bearer \S+$/.test(req.headers.get('authorization') || ''), 401)
         const subject=await authenticate(req.headers.get('authorization'))
         ok(typeof subject==='string' && subject.length>0, 401)
-        return entitlement(subject)
+        return await entitlement(subject)
       }
 
       if (path==='/billing/me') {
         ok(req.method==='GET', 405)
-        ok(req.headers.get('origin')==='https://westcoastcapitalmortgage.com' &&
+        ok(allowedOrigin(req.headers.get('origin'), env) &&
            /^Bearer \S+$/.test(req.headers.get('authorization') || ''), 403)
         const subject=await authenticate(req.headers.get('authorization'))
         ok(typeof subject==='string' && subject.length>0, 401)
-        const m=member(subject)
+        const m=await store.getMember(subject)
         ok(m && id(m.customer,'cus'), 403)
-        return me(m)
+        return await me(m)
       }
 
       ok(req.method==='POST',405)
 
       if (['/billing/consent','/billing/state-change','/billing/manual-cancel'].includes(path)) {
-        ok(req.headers.get('origin')==='https://westcoastcapitalmortgage.com' &&
+        ok(allowedOrigin(req.headers.get('origin'), env) &&
            /^Bearer \S+$/.test(req.headers.get('authorization') || ''), 403)
         const subject=await authenticate(req.headers.get('authorization'))
         ok(typeof subject==='string' && subject.length>0, 401)
-        const m=member(subject)
+        const m=await store.getMember(subject)
         ok(m && id(m.customer,'cus'), 403)
         if (path==='/billing/consent') return await recordConsent(m, req)
         if (path==='/billing/state-change') return await requestStateChange(m, req)
         return await requestManualCancel(m, req)
       }
 
-      // Stripe-facing endpoints require full Stripe configuration
       ok(id(env.ACCOUNT,'acct') &&
          /^rk_live_[A-Za-z0-9]{16,}$/.test(env.RESTRICTED_KEY) &&
          /^whsec_[A-Za-z0-9]{16,}$/.test(env.SIGNING_SECRET))
       if(path==='/billing/webhook') return await webhook(req)
       ok(['/billing/checkout','/billing/cancel'].includes(path),404)
-      ok(req.headers.get('origin')==='https://westcoastcapitalmortgage.com' &&
+      ok(allowedOrigin(req.headers.get('origin'), env) &&
          /^Bearer \S+$/.test(req.headers.get('authorization')) && !req.body,403)
       const subject=await authenticate(req.headers.get('authorization'))
       ok(typeof subject==='string' && subject.length>0,401)
-      const m=member(subject)
+      const m=await store.getMember(subject)
       ok(m && id(m.customer,'cus'),403)
       return await (path.endsWith('/cancel')?cancel(m):checkout(m))
     } catch(e) {

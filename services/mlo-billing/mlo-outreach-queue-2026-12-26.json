@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-26T18:40:00-08:00",
+  "pipeline": "WCCM-MLO-Recruiting",
+  "offer": "Free OurMTG Walkthrough (fictional data only, no card required, NO CE promises)",
+  "daily_limit": 50,
+  "scheduled_date": "2026-12-26",
+  "queued_count": 15,
+  "remaining_daily_capacity": 35,
+  "duplicates_skipped": 0,
+  "contacts": [
+    {"id":"mloq_7a4678f9-d2e","grcrm_contact_id":"7a4678f9-d2ed-4c6f-9fb3-9f22e8c23019","dedup_key":"nmls:263090","full_name":"Taylor Weiner","state":"CA","company":"Lower, LLC","nmls":"263090","profile_url":"https://www.biggerpockets.com/users/oneloanranger","scheduled_date":"2026-12-26","daily_slot":1,"status":"queued"},
+    {"id":"mloq_1bdd6c77-655","grcrm_contact_id":"1bdd6c77-655b-4581-a14a-f81bb80fb82f","dedup_key":"nmls:2289340","full_name":"Erik Estrada","state":"CA","company":"LuxePrivate Investments LLC","nmls":"2289340","profile_url":"https://www.biggerpockets.com/users/erike61","scheduled_date":"2026-12-26","daily_slot":2,"status":"queued"},
+    {"id":"mloq_7cd776b8-d4c","grcrm_contact_id":"7cd776b8-d4c5-434c-99a5-21e3e2c48c72","dedup_key":"nmls:340064","full_name":"Dan Duenas","state":"CA","company":"Barrett Financial Group","nmls":"340064","profile_url":"https://www.biggerpockets.com/users/dand417","scheduled_date":"2026-12-26","daily_slot":3,"status":"queued"},
+    {"id":"mloq_06b25509-f3e","grcrm_contact_id":"06b25509-f3e5-4af4-bb1d-ec97b17a3d90","dedup_key":"nmls:310335","full_name":"Kenny Simpson","state":"CA","company":"C2 Financial (The Simpson Team)","nmls":"310335","profile_url":"https://www.biggerpockets.com/users/kennybsimpson","scheduled_date":"2026-12-26","daily_slot":4,"status":"queued"},
+    {"id":"mloq_e7bb940c-78d","grcrm_contact_id":"e7bb940c-78d6-4180-8a81-a36f64d4b099","dedup_key":"nmls:1828474","full_name":"Arshawn Ashari","state":"CA","company":"Fast Action Mortgage","nmls":"1828474","profile_url":"https://www.biggerpockets.com/users/arshawn","scheduled_date":"2026-12-26","daily_slot":5,"status":"queued"},
+    {"id":"mloq_e9b35cd1-233","grcrm_contact_id":"e9b35cd1-2334-4e72-9a5c-ff8dfcb51e07","dedup_key":"nmls:2273319","full_name":"Emmanuel Blakemore","state":"FL","company":"Blakemore Mortgages","nmls":"2273319","profile_url":"https://www.biggerpockets.com/users/emmanuelb87","scheduled_date":"2026-12-26","daily_slot":6,"status":"queued"},
+    {"id":"mloq_3de53315-404","grcrm_contact_id":"3de53315-404e-4e06-9f1d-ceb56565af13","dedup_key":"nmls:320601","full_name":"Emmanuel Fajardo / Neev Pettel","state":"FL","company":"Cornerstone First Mortgage","nmls":"320601","profile_url":"https://www.biggerpockets.com/users/neevpettel","scheduled_date":"2026-12-26","daily_slot":7,"status":"queued"},
+    {"id":"mloq_2840aca2-fd7","grcrm_contact_id":"2840aca2-fd7a-4c83-9b52-8b3cfc8ce4b0","dedup_key":"nmls:1990118","full_name":"Matthew Davies","state":"FL","company":"LendSimpli","nmls":"1990118","profile_url":"https://www.biggerpockets.com/users/matthewd668","scheduled_date":"2026-12-26","daily_slot":8,"status":"queued"},
+    {"id":"mloq_df56cded-b91","grcrm_contact_id":"df56cded-b91c-4552-90a3-37a7df616990","dedup_key":"nmls:2889807","full_name":"Connor Mayner","state":"FL","company":"Ocean Coast Mortgage","nmls":"2889807","profile_url":"https://www.biggerpockets.com/users/connormaynerocm","scheduled_date":"2026-12-26","daily_slot":9,"status":"queued"},
+    {"id":"mloq_ae0d4e23-c12","grcrm_contact_id":"ae0d4e23-c124-458b-ac42-cd4b78a35218","dedup_key":"nmls:2164169","full_name":"Dylan Salisbury","state":"FL","company":"Dylan Salisbury Mortgages","nmls":"2164169","profile_url":"https://www.biggerpockets.com/users/dylans389","scheduled_date":"2026-12-26","daily_slot":10,"status":"queued"},
+    {"id":"mloq_7f3fa596-11f","grcrm_contact_id":"7f3fa596-11f6-44cd-a84a-5b96d1aac6ba","dedup_key":"url:https://www.biggerpockets.com/users/robinsimon","full_name":"Robin Simon","state":"TX","company":"Harpoon Capital","nmls":"","profile_url":"https://www.biggerpockets.com/users/robinsimon","scheduled_date":"2026-12-26","daily_slot":11,"status":"queued"},
+    {"id":"mloq_13bcf3ff-7bc","grcrm_contact_id":"13bcf3ff-7bc7-4066-8d00-1fe9528287fc","dedup_key":"nmls:1927162","full_name":"Taylor Hoff","state":"TX","company":"UMortgage / Canopy Mortgage","nmls":"1927162","profile_url":"https://www.biggerpockets.com/users/taylorhoff88","scheduled_date":"2026-12-26","daily_slot":12,"status":"queued"},
+    {"id":"mloq_470d38a0-b40","grcrm_contact_id":"470d38a0-b408-4d68-884d-e66edd7a75ad","dedup_key":"nmls:1795324","full_name":"Ravi Kaku","state":"TX","company":"Blink Lending & Investments","nmls":"1795324","profile_url":"https://www.biggerpockets.com/users/paull562","scheduled_date":"2026-12-26","daily_slot":13,"status":"queued"},
+    {"id":"mloq_35c3c2e5-e68","grcrm_contact_id":"35c3c2e5-e68b-4d58-83db-fcfaa2b89e88","dedup_key":"nmls:1509690","full_name":"Austin Clarence","state":"TX","company":"NEXA Mortgage","nmls":"1509690","profile_url":"https://www.biggerpockets.com/users/austinc382","scheduled_date":"2026-12-26","daily_slot":14,"status":"queued"},
+    {"id":"mloq_3210efb0-998","grcrm_contact_id":"3210efb0-998d-4981-b2ee-709254220246","dedup_key":"nmls:1796","full_name":"Jesus Suarez","state":"TX","company":"Jesus Suarez - MLO","nmls":"1796","profile_url":"https://www.biggerpockets.com/users/jesuss118","scheduled_date":"2026-12-26","daily_slot":15,"status":"queued"}
+  ]
+}
