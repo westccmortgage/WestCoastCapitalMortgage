@@ -2,19 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac as sign } from 'node:crypto'
 import { identity } from './server.mjs'
-import { billing, ledger } from './billing.mjs'
+import { billing, ledger, tariff } from './billing.mjs'
 
 const now=1800000000
 function fixture() {
   const db=ledger(':memory:')
-  db.prepare('INSERT INTO members(subject,customer,state,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .run('member','cus_Fake','CA',now+7200,'approval','v1',now-10,'record','price_Fake',7777)
+  db.prepare('INSERT INTO members(subject,customer,consent_states,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run('member','cus_Fake','CA',now+7200,'approval','v1',now-10,'record','price_Fake',12900)
+  db.prepare('INSERT INTO approved_states VALUES (?,?,?,?,?,?)').run('member','CA','lo','entity',now-20,now+7200)
   const env={ACCOUNT:'acct_Fake',MERCHANT:'WCCM',RUNTIME:'production',RESTRICTED_KEY:['rk','live','x'.repeat(24)].join('_'),
     SIGNING_SECRET:'whsec_'+'y'.repeat(24),STRIPE_APPROVED:'yes',LEGAL_APPROVED:'yes',
-    STRIPE_REVIEW_REF:'mock',TARIFF_APPROVED:'yes',TERMS:'v1',PRICE:'price_Fake',
-    MONTHLY_CENTS:'7777',PORTAL:'bpc_Fake',CHECKOUT:'enabled'}
+    STRIPE_REVIEW_REF:'mock',TARIFF_APPROVED:'yes',TERMS:'v1',PRICE_1:'price_Fake',PRICE_2:'price_Two',PRICE_3:'price_Three',
+    PORTAL:'bpc_Fake',CHECKOUT:'enabled'}
   const row=()=>db.prepare('SELECT * FROM members').get()
-  const price={id:env.PRICE,unit_amount:7777,currency:'usd',active:true,livemode:true,
+  const price={id:env.PRICE_1,unit_amount:12900,currency:'usd',active:true,livemode:true,
     billing_scheme:'per_unit',recurring:{interval:'month',interval_count:1,usage_type:'licensed'}}
   const sub={id:'sub_Fake',customer:'cus_Fake',livemode:true,status:'active',
     items:{data:[{price,quantity:1}]}}
@@ -24,13 +25,13 @@ function fixture() {
     const path=new URL(url).pathname
     calls.push({path,key:opts.headers['Idempotency-Key'],data:Object.fromEntries(opts.body||[])})
     if(path==='/v1/account')return Response.json({id:'acct_Fake',object:'account'})
-    if(path==='/v1/prices/price_Fake')return Response.json(price)
+    if(path==='/v1/prices/'+price.id)return Response.json(price)
     if(path==='/v1/billing_portal/configurations/bpc_Fake')return Response.json({
       id:env.PORTAL,livemode:true,active:true,features:{subscription_cancel:{enabled:true,mode:'at_period_end'},
       subscription_update:{enabled:false}}})
     if(path==='/v1/checkout/sessions'){
       if(state.timeout)throw Error('ambiguous')
-      return Response.json({livemode:true,customer:sub.customer,mode:'subscription',status:'open',url:'https://checkout.stripe.com/example'})
+      return Response.json({livemode:true,customer:sub.customer,currency:'usd',amount_subtotal:price.unit_amount,amount_total:state.total??price.unit_amount,mode:'subscription',status:'open',url:'https://checkout.stripe.com/example'})
     }
     if(path==='/v1/subscriptions/sub_Fake'){
       if(state.outage)return new Response('',{status:500})
@@ -189,4 +190,83 @@ test('identity comes from verified Auth, not client metadata',async()=>{
   user.is_anonymous=false
   user.email_confirmed_at=null
   assert.equal(await auth('Bearer dummy'),null)
+})
+
+function addState(f,code) {
+  f.db.prepare('INSERT INTO approved_states VALUES (?,?,?,?,?,?)')
+    .run('member',code,'lo','entity',now-20,now+7200)
+}
+function consent(f,states,cents,price) {
+  f.db.prepare('UPDATE members SET consent_states=?,monthly_cents=?,price=?,consent_ref=?')
+    .run(states,cents,price,'new-record')
+  Object.assign(f.price,{unit_amount:cents,id:price})
+}
+test('one, two and three approved states map to exactly one USD monthly price',async()=>{
+  for(const [states,cents,key] of [['CA',12900,1],['CA,TX',17900,2],['CA,FL,TX',22900,3]]){
+    const f=fixture()
+    for(const code of states.split(',').slice(1).reverse())addState(f,code)
+    const price=f.env['PRICE_'+key]
+    consent(f,states,cents,price)
+    assert.equal((await f.post()).status,200)
+    const data=f.calls.at(-1).data
+    assert.equal(data['line_items[0][price]'],price)
+    assert.equal(Object.keys(data).filter(k=>k.endsWith('[price]')).length,1)
+    assert.equal(tariff.separateFundedFileCents,49500)
+    assert.equal(tariff.automaticFileBilling,false)
+    assert.doesNotMatch(JSON.stringify(data),/49500|file_fee|CA,|TX|FL/)
+  }
+})
+test('empty, invalid, duplicate, expired and unverified state approvals fail closed',async()=>{
+  const f=fixture()
+  assert.throws(()=>addState(f,'WA'))
+  assert.throws(()=>addState(f,'CA'))
+  for(const sql of ["UPDATE approved_states SET entity_ref=''","UPDATE approved_states SET entity_ref='ok',mlo_ref=''",
+    "UPDATE approved_states SET mlo_ref='ok',valid_until=1800000010","DELETE FROM approved_states"]){
+    f.db.exec(sql)
+    assert.equal((await f.post()).status,403)
+  }
+  assert.equal(f.calls.length,0)
+})
+test('state swap, additional state and post-consent review require fresh consent',async()=>{
+  const f=fixture()
+  f.db.exec("UPDATE approved_states SET state='TX'")
+  assert.equal((await f.post()).status,403)
+  addState(f,'CA')
+  assert.equal((await f.post()).status,403)
+  consent(f,'CA,TX',17900,f.env.PRICE_2)
+  f.db.exec('UPDATE approved_states SET reviewed_at=1800000000')
+  assert.equal((await f.post()).status,403)
+  assert.equal(f.calls.length,0)
+})
+test('state changes cannot open a duplicate subscription',async()=>{
+  const f=fixture()
+  await f.post()
+  await f.event()
+  addState(f,'TX')
+  consent(f,'CA,TX',17900,f.env.PRICE_2)
+  assert.equal((await f.post()).status,409)
+  assert.equal(f.calls.filter(x=>x.path==='/v1/checkout/sessions').length,1)
+})
+test('wrong amount, client state list, reused price ID and unexpected total fail closed',async()=>{
+  const f=fixture()
+  assert.equal((await f.post('checkout','{"states":["TX"]}')).status,403)
+  consent(f,'CA',49500,f.env.PRICE_1)
+  assert.equal((await f.post()).status,403)
+  consent(f,'CA',12900,f.env.PRICE_1)
+  f.env.PRICE_3=f.env.PRICE_2
+  assert.equal((await f.post()).status,503)
+  f.env.PRICE_3='price_Three'
+  f.total=62400
+  assert.equal((await f.post()).status,503)
+})
+
+test('pending session cannot be reused with a new consent or another state at same price',async()=>{
+  const f=fixture()
+  await f.post()
+  f.db.exec("UPDATE approved_states SET state='FL'")
+  consent(f,'FL',12900,f.env.PRICE_1)
+  assert.equal((await f.post()).status,409)
+  assert.equal(f.calls.filter(x=>x.path==='/v1/checkout/sessions').length,1)
+  await f.event()
+  assert.equal(f.row().status,'review')
 })
