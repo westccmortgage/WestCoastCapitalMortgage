@@ -621,7 +621,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     await allowed(m,clock())
     await verifyMerchant()
     const price=await stripe('prices/'+m.price+'?expand[]=currency_options')
-    ok(monthly(price,m) && price.active===true)
+    ok(monthly(price,m) && price.active===true && (!env.PRODUCT || price.product===env.PRODUCT))
     const portal=await stripe('billing_portal/configurations/'+env.PORTAL)
     ok(portal.active && portal.livemode && portal.id===env.PORTAL &&
        portal.features?.subscription_cancel?.enabled===true &&
@@ -696,7 +696,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     if(s.metadata?.wccm_attempt!==m.attempt && await store.wasExpired(m.subject,s.id)) return json(200)
     const item=s.items?.data?.[0]
     const matches=m.reserved_consent===memberSnapshot(m) && s.metadata?.wccm_attempt===m.attempt &&
-      s.items?.data?.length===1 && !s.items.has_more && item.quantity===1 && monthly(item.price,m)
+      s.items?.data?.length===1 && !s.items.has_more && item.quantity===1 && monthly(item.price,m) && (!env.PRODUCT || item.price.product===env.PRODUCT)
     const inv=s.latest_invoice
     const paid=inv?.status==='paid' && inv.paid===true && inv.customer===m.customer &&
       inv.subscription===s.id && inv.currency==='usd' && inv.amount_paid===m.monthly_cents &&

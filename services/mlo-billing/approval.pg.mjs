@@ -5,13 +5,22 @@ import {readFileSync} from 'node:fs'
 const db=new PGlite()
 try {
  await db.exec('create role anon; create role authenticated; create role service_role')
- for(const name of ['20261226_wccm_mlo_billing','20261227_wccm_approval']){
+ for(const name of ['20261226_wccm_mlo_billing','20261227_wccm_intake','20261227_wccm_approval']){
    await db.exec(readFileSync(new URL('./supabase/migrations/'+name+'.sql',import.meta.url),'utf8'))
  }
  await db.exec(`insert into wccm_mlo_members(subject,customer,consent_states,eligibility_until,approval_ref,terms,consent_at,consent_ref,price,monthly_cents)
  select i::text,'c'||i,'',4102444800,'review','',0,'','pending',19900 from generate_series(1,102) i;
  insert into wccm_mlo_approved_states select subject,'CA','mlo','entity',1,4102444800 from wccm_mlo_members where subject<>'102';`)
  const approve=async i=>(await db.query("select wccm_mlo_finalize_approval($1,'review') n",[String(i)])).rows[0].n
+ await assert.rejects(()=>approve(1),/manual qualification/)
+ await db.exec(`insert into wccm_mlo_applications(nmls_id,applicant_name,work_email,requested_states)
+ select subject,'Synthetic Applicant','qa@example.test',array['CA'] from wccm_mlo_members;
+ update wccm_mlo_members m set verified_application=a.id from wccm_mlo_applications a where m.subject=a.nmls_id;
+ insert into wccm_mlo_qualification(application_id,subject,state,reviewer,valid_until,official_record_ref,license_type,license_status,
+ name_matches,individual_eligible,entity_eligible,sponsorship_eligible,regulator_clearance_ref,sponsorship_effective,terms_ref,approval_ref)
+ select verified_application,subject,'CA','reviewer','2101-01-01','synthetic','test','test',true,true,true,true,'test',false,'WCCM-MLO-2026-12-27','review' from wccm_mlo_members;`)
+ await assert.rejects(()=>approve(1),/manual qualification/)
+ await db.exec('update wccm_mlo_qualification set sponsorship_effective=true')
  await assert.rejects(()=>approve(102),/invalid state/)
  await db.exec("set role authenticated")
  await assert.rejects(()=>approve(1),/permission denied/)

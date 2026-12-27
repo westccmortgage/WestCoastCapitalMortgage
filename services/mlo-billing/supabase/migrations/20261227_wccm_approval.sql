@@ -1,6 +1,8 @@
 -- DRAFT ONLY. Do not run on live. Preserve prior consents and offers.
 begin;
 alter table public.wccm_mlo_members
+ add column verified_application uuid references public.wccm_mlo_applications(id),
+ add column verified_nmls text unique,
  add column paid_once boolean not null default false,
  add column approval_number integer unique check (approval_number>0),
  add column founding_ended boolean not null default false;
@@ -34,6 +36,26 @@ begin
  if tg_op='INSERT' then
   if new.approval_number is not null or new.founding_ended then raise exception 'unreviewed insert'; end if;
   return new;
+ end if;
+ if old.approval_number is not null and
+    (new.verified_nmls is distinct from old.verified_nmls or new.verified_application is distinct from old.verified_application)
+ then raise exception 'immutable verified identity'; end if;
+ if (old.approval_number is null and new.approval_number is not null) or
+    (new.consent_ref<>'' and new.consent_ref is distinct from old.consent_ref) or
+    (new.attempt is not null and new.attempt is distinct from old.attempt) then
+   -- Only human decisions on the same application, subject, approved states and terms qualify.
+   perform 1 from public.wccm_mlo_approved_states where subject=new.subject for update;
+   select a.nmls_id into new.verified_nmls from public.wccm_mlo_applications a
+    where a.id=new.verified_application and not a.qa and not exists (
+      select 1 from public.wccm_mlo_approved_states s where s.subject=new.subject and
+       (not(s.state=any(a.requested_states)) or not exists (
+        select 1 from public.wccm_mlo_qualification q where q.application_id=a.id and
+        q.state=s.state and q.subject=new.subject and q.approval_ref=new.approval_ref and
+        q.reviewed_at<=now() and q.valid_until>to_timestamp(new.eligibility_until) and
+        q.name_matches and q.individual_eligible and q.entity_eligible and
+        q.sponsorship_eligible and q.sponsorship_effective and q.terms_ref='WCCM-MLO-2026-12-27'
+       ))) for share;
+   if new.verified_nmls is null then raise exception 'manual qualification required'; end if;
  end if;
  if old.subject is distinct from new.subject or
     (old.approval_number is not null and old.approval_number is distinct from new.approval_number)

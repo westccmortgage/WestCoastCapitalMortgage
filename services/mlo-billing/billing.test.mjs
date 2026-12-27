@@ -515,3 +515,17 @@ test('unverified active or ambiguous expiry cannot grant access or release check
   assert.equal((await f.post()).status,409)
  }
 })
+
+test('configured WCCM product must match before checkout and on webhook',async()=>{
+ const f=fixture()
+ f.env.PRODUCT='prod_expected'
+ f.price.product='prod_unrelated'
+ assert.equal((await f.post()).status,503)
+ assert.equal(f.row().attempt,null)
+ f.price.product=f.env.PRODUCT
+ assert.equal((await f.post()).status,200)
+ f.price.product='prod_wrong'
+ await f.event()
+ assert.equal(f.row().status,'review')
+ assert.equal(f.row().paid_once,0)
+})
