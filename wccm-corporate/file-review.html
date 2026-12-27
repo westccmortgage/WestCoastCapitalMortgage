@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Would you sign this file?</title>
+<meta name="description" content="A fictional DSCR file says 1.33. Five things would stop it. Find them in two minutes.">
+<style>
+:root{color-scheme:light;--ink:#09232e;--text:#28434a;--mint:#96f5d5;--pale:#c9f4e5;--amber:#ffc76e;--paper:#fffdf7;--desk:#e9efed;--line:#ccdcd6;--green:#12695f;--red:#a13a22}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--desk);color:var(--text);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:normal;line-height:1.15;margin:0;color:var(--ink);text-wrap:balance}
+.w{width:min(1080px,100% - 32px);margin-inline:auto}
+button,a.go{font:bold 16px/1.2 Arial,Helvetica,sans-serif;min-height:48px;padding:13px 20px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:0}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--ink);color:#d9ebe8;padding:20px 0 44px}
+.bar{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-bottom:1px solid #40616b;padding-bottom:16px}
+.bar b{color:var(--mint);font-size:21px;letter-spacing:1px}.bar span{font-size:13px;color:var(--paper)}
+.top h1{color:var(--amber);font-size:clamp(34px,6vw,58px);margin:34px 0 14px}.top h1 span{display:block}
+.top p{margin:0;max-width:56ch;font-size:18px}
+</style>
+<header class="top"><div class="w">
+<div class="bar"><b>WCCM</b><span>File review / 02</span></div>
+<h1><span>The sheet says 1.33.</span> <span>Would you sign it?</span></h1>
+<p>Five things in this file would stop the loan. Tap the lines you would question, one line per problem. The file is fictional and takes about two minutes.</p>
+</div></header>
+
+<style>
+.file{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:-22px;align-items:start}
+.col{display:grid;gap:18px}
+.doc{background:var(--paper);padding:20px 20px 10px}
+.doc h2{font-size:23px;padding-bottom:12px}
+.ln{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%;min-height:46px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);cursor:pointer;font:16px/1.35 Arial,Helvetica,sans-serif;color:var(--text)}
+.ln b{color:var(--ink);text-align:right}.ln.long{grid-template-columns:minmax(0,1fr)}.ln.long b{text-align:left}
+.ln:hover{background:#f1f6f0}.ln:focus-visible{outline:3px solid var(--green);outline-offset:-3px}
+.ln[aria-pressed=true]{background:var(--amber);color:var(--ink)}
+.sum{display:flex;justify-content:space-between;gap:14px;padding:11px 8px;border-top:1px solid var(--line);color:var(--ink)}
+.sum.big{border-top:2px solid var(--ink);align-items:baseline}.sum.big b{font:normal 40px/1 Georgia,serif}
+.done .ln{cursor:default}.done .ln:hover{background:none}
+.done .ln.hit,.done .ln.hit:hover{background:var(--pale);color:var(--ink)}
+.done .ln.miss,.done .ln.miss:hover{background:#fbe3dc;color:var(--ink)}
+.done .ln.off,.done .ln.off:hover{background:#eef1ef}
+.tag{grid-column:1/-1;font-size:14px;font-weight:bold}.hit .tag{color:var(--green)}.miss .tag{color:var(--red)}
+@media(max-width:760px){.file{grid-template-columns:minmax(0,1fr)}.file,.col{gap:12px}}
+</style>
+<main>
+<section class="w file" id="file" aria-label="Fictional loan file"></section>
+
+<style>
+.dock{position:sticky;bottom:0;background:var(--pale);margin-top:22px;padding:12px 0;z-index:2}
+.dock .w{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.dock p{margin:0;color:var(--ink)}.dock b{font:normal 26px/1 Georgia,serif}
+.dock button{background:var(--ink);color:var(--paper)}.dock button:disabled{background:#8fa5a3;cursor:default}
+</style>
+<div class="dock" id="dock"><div class="w"><p aria-live="polite"><b id="n">0</b> of 5 flagged</p><button id="check" disabled>Check my answers</button></div></div>
+
+<style>
+#res{background:var(--paper);padding:52px 0;margin-top:22px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:26px}
+.score h2{font-size:clamp(30px,5vw,46px)}.score p{margin:10px 0 0;max-width:52ch}
+.ratio{font:normal clamp(40px,7vw,68px)/1 Georgia,serif;color:var(--ink);white-space:nowrap}.ratio s{color:#7d9291;font-size:.6em}
+#why{list-style:none;margin:0;padding:0}
+#why li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:6px 28px;padding:20px 0;border-bottom:1px solid var(--line)}
+#why h3{font-size:22px}#why span{font-size:14px;font-weight:bold}#why p{margin:0;max-width:66ch}
+.y{color:var(--green)}.x{color:var(--red)}
+.share{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
+.share button{background:var(--ink);color:var(--paper)}.share button+button{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.note{font-size:14px;margin:22px 0 0;max-width:76ch}
+@media(max-width:680px){.score{grid-template-columns:minmax(0,1fr)}#why li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="res" hidden tabindex="-1"><div class="w">
+<div class="score"><div><h2 id="sc"></h2><p id="vd"></p></div><div class="ratio" aria-label="The ratio goes from 1.33 to 1.08"><s>1.33</s> 1.08</div></div>
+<ol id="why"></ol>
+<div class="share"><button id="copy">Copy my result for a colleague</button><button id="again">Try again</button><span id="ok" role="status"></span></div>
+<p class="note">Lender guides differ. These answers follow rules that are common in DSCR guides. Read the current guide for your lender and program before you rely on any of them.</p>
+</div></section>
+
+<style>
+.inv{background:var(--ink);color:#d9ebe8;padding:56px 0}
+.inv .w{display:grid;grid-template-columns:1.15fr 1fr;gap:34px 60px;align-items:start}
+.inv h2{color:var(--amber);font-size:clamp(30px,4.6vw,44px)}.inv p{margin:16px 0 0;max-width:56ch}
+.inv a.go{background:var(--mint);color:var(--ink);margin-top:24px}
+.dead{border-top:1px solid #40616b;padding-top:20px}.dead h3{color:var(--paper);font-size:26px}
+.dead a.go{background:none;color:var(--mint);box-shadow:inset 0 0 0 2px var(--mint)}
+.price{font:normal 54px/1 Georgia,serif;color:var(--mint)}
+footer{background:#06191f;color:#d9ebe8;padding:26px 0;font-size:14px}footer p{margin:0 0 6px}
+@media(max-width:760px){.inv .w{grid-template-columns:minmax(0,1fr)}a.go{width:100%}}
+</style>
+<section class="inv" id="join"><div class="w">
+<div>
+<h2>I'm looking for 100 MLOs who read the whole file.</h2>
+<p>I'm Anatoliy Kanevsky. I've been licensed since 2003 and a broker since 2009, and I'd rather work with someone who catches the son in the borrower's note than someone who brings me ten clean worksheets.</p>
+<p><span class="price">$99/mo</span></p>
+<p>That is the price for your first state if you are one of the first 100 members we approve, for as long as you stay continuously subscribed. Members after the first 100 pay $199. Each additional state is $50/mo. California, Florida and Texas only.</p>
+<p>Plus a flat $195 per closed, funded file where legally permitted, under a separate written agreement. No percentage split. Processing is billed separately. Applying is free and does not reserve a place.</p>
+<a class="go" href="https://westcoastcapitalmortgage.com/partner-with-us?utm_source=file-review&amp;utm_medium=referral&amp;utm_campaign=first100&amp;utm_content=apply#mlo">Apply for membership review</a>
+</div>
+<div class="dead">
+<h3>Got a file that died?</h3>
+<p>Take out the names and every other borrower detail, then tell me what the loan was and where it stopped. I'll tell you what I think killed it and whether I know a lender who might still look at it.</p>
+<p>You don't have to join to ask.</p>
+<a class="go" href="https://westcoastcapitalmortgage.com/partner-with-us?utm_source=file-review&amp;utm_medium=referral&amp;utm_campaign=first100&amp;utm_content=dead-file#conversation">Tell me about it</a>
+<p>Or call the office: 310-654-1577</p>
+</div>
+</div></section>
+</main>
+<footer><div class="w">
+<p>West Coast Capital Mortgage Inc. NMLS #2817729. CA DRE Corporation License #02440065.</p>
+<p>Anatoliy Kanevsky. NMLS #2775380. CA Broker DRE #01385024. Equal Housing Opportunity.</p>
+<p>MLO recruitment page for mortgage professionals. Fictional data. Not a loan offer or a commitment to lend.</p>
+</div></footer>
+
+<script>
+{
+const DOCS=[
+ ['DSCR worksheet',[
+  ['price','Purchase price','$900,000'],['loan','Loan amount, 75% LTV','$675,000'],['rate','30-year fixed','7.25%'],
+  ['pi','Principal and interest','$4,605'],['tax','Property tax','$900'],['ins','Insurance','$190'],['dues','Association dues','$0'],
+  ['used','Rent used','$7,600']],[['Monthly payment','$5,695'],['DSCR','1.33']]],
+ ['Contract and company papers',[
+  ['home','Property','3-bedroom townhome'],['buyer','Buyer on the contract','Harbor Row Holdings LLC',1],['arts','Articles of organization','Harbor Row Holding LLC',1],
+  ['hoa','HOA dues, from the seller','$310 a month'],['close','Closing date','January 29, 2027']]],
+ ['Rent',[
+  ['mkt','Appraiser market rent, Form 1007','$7,600'],['lease','Signed lease, runs to May 31','$6,500'],['dep','Security deposit','Received']]],
+ ['Insurance and borrower note',[
+  ['pol','Policy','Landlord, replacement cost'],['loss','Rent loss coverage','3 months'],['own','Borrower\u2019s own home','Owned, 9 years'],
+  ['son','Note from the borrower','\u201cOur son moves in when the lease ends in May.\u201d',1]]]];
+const STOPS=[
+ [['used','lease','mkt'],'The rent','The sheet uses the appraiser\u2019s $7,600. The lease says $6,500. DSCR guides commonly take the lower of the two, so this file works with $6,500.'],
+ [['dues','hoa'],'The HOA','The seller\u2019s papers show $310 a month and the sheet shows $0. Association dues belong in the payment. Fix this and the rent, and 1.33 becomes 1.08.'],
+ [['buyer','arts'],'One letter','The buyer is Holdings. The company is Holding. Contract, title, insurance and loan documents all need the same legal name, so fix the contract before anything else is drawn.'],
+ [['loss'],'Rent loss','The policy covers three months. DSCR guides commonly ask for at least six. It is an easy fix this week and a bad surprise on closing day.'],
+ [['son'],'The son','This is the one that ends it. A DSCR loan is for a rental. The borrower can\u2019t live there, and guides often bar family too. A better ratio does not help. I\u2019d stop here and talk to the borrower about a different loan.']];
+const $=i=>document.getElementById(i);
+let st={f:[],done:false};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const doc=([t,l,s])=>`<article class="doc"><h2>${t}</h2>${l.map(([i,a,b,w])=>`<button class="ln${w?' long':''}" id="l-${i}" aria-pressed="false"><span>${a}</span><b>${esc(b)}</b></button>`).join('')}${(s||[]).map(([a,b],k)=>`<div class="sum${k?' big':''}"><span>${a}</span><b>${b}</b></div>`).join('')}</article>`;
+$('file').innerHTML=[[0,2],[1,3]].map(c=>`<div class="col">${c.map(i=>doc(DOCS[i])).join('')}</div>`).join('');
+const stopOf=i=>STOPS.findIndex(s=>s[0].includes(i));
+const caught=()=>STOPS.map(s=>s[0].some(i=>st.f.includes(i)));
+function draw(){
+ const c=caught(),k=c.filter(Boolean).length;
+ $('file').classList.toggle('done',st.done);
+ document.querySelectorAll('.ln').forEach(b=>{
+  const i=b.id.slice(2),on=st.f.includes(i),s=stopOf(i);
+  b.setAttribute('aria-pressed',on&&!st.done);b.classList.remove('hit','miss','off');b.querySelector('.tag')?.remove();b.disabled=st.done;
+  if(!st.done)return;
+  let t='',cl='';
+  if(on&&s>=0){cl='hit';t='You caught it'}else if(on){cl='off';t='This line is fine'}else if(s>=0&&!c[s]&&STOPS[s][0][0]===i){cl='miss';t='Missed'}
+  if(cl){b.classList.add(cl);const e=document.createElement('span');e.className='tag';e.textContent=t;b.append(e)}
+ });
+ $('n').textContent=st.f.length;$('check').disabled=!st.f.length;$('dock').hidden=st.done;$('dock').style.display=st.done?'none':'';$('res').hidden=!st.done;
+ if(!st.done)return;
+ $('sc').textContent=`You caught ${k} of 5.`;
+ $('vd').textContent=k===5?'That is the whole list. I would like to talk to you.':c[4]?'You saw the one that matters most. Here is the rest.':k>2?'Good eye. Look at the last one, though. It ends the loan.':'The numbers looked clean. That is why this file is dangerous.';
+ $('why').innerHTML=STOPS.map((s,j)=>`<li><div><h3>${s[1]}</h3><span class="${c[j]?'y':'x'}">${c[j]?'Caught':'Missed'}</span></div><p>${s[2]}</p></li>`).join('');
+}
+$('file').onclick=e=>{const b=e.target.closest('.ln');if(!b||st.done)return;const i=b.id.slice(2);
+ if(st.f.includes(i))st.f=st.f.filter(x=>x!==i);else if(st.f.length<5)st.f.push(i);draw()};
+$('check').onclick=()=>{st.done=true;draw();$('res').focus({preventScroll:true});$('res').scrollIntoView({behavior:'smooth'})};
+$('again').onclick=()=>{st={f:[],done:false};$('ok').textContent='';draw();scrollTo(0,0)};
+$('copy').onclick=async()=>{const t=`This file says DSCR 1.33. I caught ${caught().filter(Boolean).length} of the 5 things that would stop it. Your turn: https://westcoastcapitalmortgage.com/file-review`;
+ try{await navigator.clipboard.writeText(t);$('ok').textContent='Copied'}catch{$('ok').textContent=t}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);
+const start=d=>{if(d&&Array.isArray(d.f))st={f:d.f,done:!!d.done};draw()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
