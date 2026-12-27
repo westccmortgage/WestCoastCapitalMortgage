@@ -11,7 +11,7 @@ test('closed by default; CSRF, Netlify Identity, confirmed invitation and actor 
   WCCM_AUTH_PUBLIC_KEY:'sb_publishable_fixture',WCCM_SUPABASE_SERVICE_ROLE_KEY:'fixture'}
  const token=aal=>'Bearer test.'+Buffer.from(JSON.stringify({sub:uid,aal,session_id:sid,iss:host+'/auth/v1',exp:Date.now()/1000+60|0})).toString('base64url')+'.test'
  const req=(extra={})=>new Request(origin+'/staff/mlo/review',{method:'POST',headers:{
-  origin,'sec-fetch-site':'same-origin','x-wccm-review':'1','content-type':'application/json',cookie:'nf_jwt=fixture.test.mock',...extra},
+  origin,'sec-fetch-site':'same-origin','x-wccm-review':'1','content-type':'application/json',cookie:'__Host-wccm_staff=fixture.test.mock',...extra},
   body:JSON.stringify({op:'list',p_user:'ignored'})})
  let rpc=0
  const mock=async(url,init)=>{
@@ -83,4 +83,22 @@ test('isolated Postgres: tenant, MFA, RLS, checklist, confirmation, replay, audi
  await db.exec('reset role')
  assert.equal((await db.query('select count(*) n from wccm_mlo_qualification')).rows[0].n,0)
  }finally{await db.close()}
+})
+
+import {identity} from './identity.mjs'
+test('staff identity restricts origin, paths and cookies, never returns bearer credentials',async()=>{
+ const origin='https://westcoastcapitalmortgage.com'
+ const invoke=(action,extra={},data={token:'fake',password:'example-only-123'})=>identity(new Request(origin+'/staff/mlo/review',{method:'POST',headers:{origin,'sec-fetch-site':'same-origin','content-type':'application/json','x-wccm-identity':action,...extra},body:JSON.stringify(data)}),async(url,init)=>{
+   assert.equal(url,'https://westccmortgage.netlify.app/.netlify/identity/verify')
+   assert.equal(init.redirect,'error')
+   assert.deepEqual(JSON.parse(init.body),{type:'signup',token:'fake',password:'example-only-123'})
+   return Response.json({access_token:'mock.access.only',refresh_token:'hidden'})
+ })
+ for(const headers of [{origin:'https://other.invalid'},{'sec-fetch-site':'cross-site'},{authorization:'no'},{'x-wccm-review':'1'}])assert.equal((await invoke('invite',headers)).status,403)
+ assert.equal((await invoke('admin')).status,400)
+ assert.equal((await invoke('invite',{},{token:'fake',password:'short'})).status,422)
+ const r=await invoke('invite')
+ assert.equal(r.status,200)
+ assert.equal(r.headers.get('set-cookie'),null)
+ assert.deepEqual(await r.json(),{ok:true})
 })

@@ -15,21 +15,24 @@ for(let width of [375,1366]){
  const auth={access_token:jwt,refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer'}
  const req=(headers={})=>new Request(origin+'/staff/mlo/review',{method:'POST',headers:{origin,'sec-fetch-site':'same-origin','content-type':'application/json','x-wccm-review':'1',...headers},body:'{"op":"check"}'})
  const response=(u)=>Response.json(u)
- const api=async (url,opt)=>url==='https://westccmortgage.netlify.app/.netlify/identity/user'?response(profile):url.endsWith('wccm_identity_review')&&JSON.parse(opt.body).p_identity===id?response([]):Response.error()
- for(const [headers,status] of [[{},401],[{origin:'https://evil.invalid'},403],[{cookie:'nf_jwt='+jwt},200],[{cookie:'nf_jwt='+jwt+'; nf_jwt='+jwt},401]])assert.equal((await staff(req(headers),env,api)).status,status)
- for(const x of ['invited_at','confirmed_at','email','id'])assert.equal((await staff(req({cookie:'nf_jwt='+jwt}),env,async()=>response({...profile,[x]:null}))).status,403)
+ const api=async (url,opt)=>{
+ if(url.endsWith('/verify')){
+   verified++
+   const body=JSON.parse(opt.body)
+   assert.equal(body.type==='signup',!!body.password)
+   if(rejection)return Response.json({msg:'Token has expired'},{status:rejection})
+   return response(auth)
+ }
+ if(url.endsWith('/token'))return response(auth)
+ if(url.endsWith('/logout'))return new Response(null,{status:204})
+ if(url.endsWith('/user')&&opt.method==='PUT')assert.ok(JSON.parse(opt.body).password)
+ return url==='https://westccmortgage.netlify.app/.netlify/identity/user'?response(profile):url.endsWith('wccm_identity_review')&&JSON.parse(opt.body).p_identity===id?response([]):Response.error()
+ }
+ for(const [headers,status] of [[{},401],[{origin:'https://evil.invalid'},403],[{cookie:'__Host-wccm_staff='+jwt},200],[{cookie:'__Host-wccm_staff='+jwt+'; __Host-wccm_staff='+jwt},401]])assert.equal((await staff(req(headers),env,api)).status,status)
+ for(const x of ['invited_at','confirmed_at','email','id'])assert.equal((await staff(req({cookie:'__Host-wccm_staff='+jwt}),env,async()=>response({...profile,[x]:null}))).status,403)
  let rejection=0,verified=0
  await page.route('**/*',async route=>{
  const r=route.request(),url=new URL(r.url())
- if(url.pathname.startsWith('/.netlify/identity/')){
-  assert.equal(url.origin,'https://westccmortgage.netlify.app')
-  const headers={'access-control-allow-origin':origin}
-  if(url.pathname.endsWith('/verify')){
-    verified++
-    if(rejection)return route.fulfill({status:rejection,headers,json:{msg:'Token has expired'}})
-  }
-  return route.fulfill({headers,json:url.pathname.endsWith('/user')?profile:auth})
- }
  assert.equal(url.origin,origin)
  const result=await staff(new Request(r.url(),{headers:{'sec-fetch-site':'same-origin',origin,...await r.allHeaders()},method:r.method(),body:r.postData()}),env,api)
  return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:await result.text()})
@@ -53,7 +56,10 @@ for(let width of [375,1366]){
  }
  await page.fill('#mail',profile.email);await page.fill('#pass','example-demo-12345');await page.click('#go')
  await page.waitForSelector('#queue').catch(async e=>{console.log(await page.textContent('#notice'));throw e});assert.match(await page.textContent('#queue'),/Заявок пока нет/)
+ const [session]=await page.context().cookies()
+ assert.ok(session.httpOnly&&session.secure&&session.sameSite==='Strict')
  await page.click('#exit');await page.waitForSelector('#mail')
+ assert.equal((await page.context().cookies()).length,0)
  console.log(width,'OK invite recovery login list logout denies')
  await page.close()
  }

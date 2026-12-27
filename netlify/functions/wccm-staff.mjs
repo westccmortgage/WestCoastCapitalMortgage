@@ -1,3 +1,4 @@
+import {identity} from '../../services/mlo-review/identity.mjs'
 import {review} from '../../services/mlo-review/handler.mjs'
 import {page} from '../../services/mlo-review/page.mjs'
 import {randomBytes} from 'node:crypto'
@@ -16,11 +17,12 @@ export async function staff(req,env,send=fetch){
  if(req.method==='GET'&&['/staff/mlo','/staff/mlo/'].includes(url.pathname)){
   const nonce=randomBytes(20).toString('base64')
   headers['Content-Type']='text/html; charset=utf-8'
-  headers['Content-Security-Policy']="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self' https://westccmortgage.netlify.app/.netlify/identity/; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+  headers['Content-Security-Policy']="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   return new Response(page.replace('<script>','<script nonce="'+nonce+'">').replace('<style>','<style nonce="'+nonce+'">'),{headers})
  }
  if(url.pathname!=='/staff/mlo/review'||req.method!=='POST')return deny(404)
  if(Number(req.headers.get('content-length'))>2048)return deny(413)
+ if(req.headers.has('x-wccm-identity'))return identity(req,send)
  return review(req,{...env,WCCM_SUPABASE_URL:db,WCCM_REVIEW_ENABLED:'staff-only'},send)
 }
 export default req=>staff(req,process.env)

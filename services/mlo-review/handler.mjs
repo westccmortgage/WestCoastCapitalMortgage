@@ -12,9 +12,9 @@ export async function review(req,env,transport=fetch){
  if(req.url!==origin+'/staff/mlo/review'||req.method!=='POST'||h.get('origin')!==origin||
    h.get('sec-fetch-site')!=='same-origin'||h.get('content-type')!=='application/json'||
    h.get('x-wccm-review')!=='1') return reply(403)
- const cookies=(h.get('cookie')||'').split(';').map(c=>c.trim()).filter(c=>c.startsWith('nf_jwt='))
+ const cookies=(h.get('cookie')||'').split(';').map(c=>c.trim()).filter(c=>c.startsWith('__Host-wccm_staff='))
  if(cookies.length!==1||h.has('authorization'))return reply(401)
- const token=cookies[0].slice(7)
+ const token=cookies[0].slice('__Host-wccm_staff='.length)
  if(!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return reply(401)
  try{
   const me=await transport('https://westccmortgage.netlify.app/.netlify/identity/user',{headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)})
