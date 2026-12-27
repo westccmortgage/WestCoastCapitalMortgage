@@ -49,6 +49,9 @@ sponsorship, CE credit or renewal is guaranteed by paying membership dues.
 The first 100 individually approved members pay $99 / $149 / $199 monthly
 for one / two / three approved states. Final WCCM approval order determines
 eligibility. Inquiries, free demos and applications do not reserve a place.
+If your first payment expires unpaid, your approval number and first-state
+rate stay the same. A new attempt requires current eligibility and fresh
+consent. Access starts only after payment and activation are verified.
 The $99 first-state rate lasts only for continuous membership. It ends at
 effective cancellation or termination. Rejoining requires fresh review and
 standard pricing. Processing is billed separately. Previous offers require

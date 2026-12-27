@@ -31,6 +31,9 @@ export function createSqliteStore(db) {
 
   return {
     kind: 'sqlite',
+    async wasExpired(subject, subscription) {
+      return !!get('SELECT 1 FROM expired_membership_attempts WHERE subject=? AND subscription=?', subject, subscription)
+    },
     async getMember(subject) {
       return get('SELECT * FROM members WHERE subject=?', subject) || null
     },
@@ -101,7 +104,17 @@ export function createSqliteStore(db) {
           fail(503)
         }
         run('INSERT INTO receipts VALUES (?,?)', eventId, receivedAt)
-        if (updateSub) {
+        if (updateSub && status==='incomplete_expired') {
+          if (!row.attempt || row.paid_once || row.founding_ended ||
+              (row.subscription && row.subscription!==subscription) ||
+              (row.status && row.status!=='incomplete')) fail(409)
+          run('INSERT INTO expired_membership_attempts VALUES (?,?,?,?)', subscription,subject,row.attempt,row.consent_ref)
+          run(`UPDATE members SET subscription=NULL,status=NULL,cancel_at=NULL,attempt=NULL,
+              started=NULL,expires=NULL,reserved_consent=NULL,consent_ref='',consent_at=0,
+              consent_states='',terms='',price='pending',version=version+1 WHERE subject=?`,subject)
+        } else if (updateSub) {
+          if (status==='active') run('UPDATE members SET paid_once=1 WHERE subject=?',subject)
+          if (status==='canceled' && row.paid_once) run('UPDATE members SET founding_ended=1 WHERE subject=?',subject)
           run(
             'UPDATE members SET subscription=?, status=?, cancel_at=?, version=version+1 WHERE subject=?',
             subscription, status, cancelAt ?? null, subject
@@ -204,6 +217,12 @@ export function createSupabaseStore({ url, serviceRoleKey, transport = fetch }) 
 
   return {
     kind: 'supabase',
+    async wasExpired(subject, subscription) {
+      const rows=await rest('wccm_mlo_expired_attempts', {
+        query: 'select=subscription&subject=eq.'+encodeURIComponent(subject)+'&subscription=eq.'+encodeURIComponent(subscription)+'&limit=1'
+      })
+      return rows.length>0
+    },
     async getMember(subject) {
       const rows = await rest('wccm_mlo_members', { query: `subject=eq.${encodeURIComponent(subject)}&limit=1` })
       return rows?.[0] || null

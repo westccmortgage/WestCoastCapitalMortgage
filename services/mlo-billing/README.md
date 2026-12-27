@@ -153,3 +153,19 @@ loopback HTTP wrapper with raw-body-preserving functions and test concurrency,
 retries, restore and cost ceilings before cutover. No migration, project access
 grant or hosting purchase is included. The current code still requires the
 single-host option above unless that adapter is implemented and authorized.
+
+### First-payment retry checklist (private)
+- Verify the pinned Stripe API permits subscription retrieval with latest_invoice expanded.
+  Check the signed event against the current WCCM customer, attempt, subscription,
+  item and invoice. No entitlement on incomplete payment or a return URL.
+- Release an unpaid attempt only on verified incomplete_expired with a void,
+  zero-paid first invoice. A local timeout never suffices. Archive the old ID
+  and attempt atomically, keep the approval number and immutable evidence,
+  then recheck eligibility, gates and fresh exact consent. No automatic retry.
+- Replay duplicate and delayed events before and after the replacement payment.
+  Verify a single active subscription blocks new reservations. Route ambiguous
+  states to review. Scheduled cancellation alone does not end founding status.
+  After paid membership ends, re-entry requires manual review and standard terms.
+- Before release, run the local approval.pg.mjs check and an isolated concurrent
+  database check. Verify Stripe invoice permissions and event shapes separately.
+  Never apply this draft directly to existing records without review.

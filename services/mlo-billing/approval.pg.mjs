@@ -23,6 +23,35 @@ try {
  assert.equal(await approve(100),100)
  assert.deepEqual((await db.query('select monthly_cents from wccm_mlo_members where approval_number>=100 order by approval_number')).rows.map(r=>r.monthly_cents),[9900,19900])
  await assert.rejects(db.exec("update wccm_mlo_members set approval_number=2 where subject='101'"),/immutable/)
+ const member=async()=> (await db.query("select * from wccm_mlo_members where subject='100'")).rows[0]
+ const reserve=async key=>{
+  const m=await member()
+  const snapshot=JSON.stringify([m.customer,m.price,m.consent_states,m.consent_ref,Number(m.consent_at),m.terms,m.approval_ref,m.monthly_cents])
+  return (await db.query("select wccm_mlo_reserve_checkout('100',$1,10,3610,$2) r",[key,snapshot])).rows[0].r
+ }
+ const webhook=async(event,version,attempt,sub,status)=>(await db.query(
+  "select wccm_mlo_apply_webhook($1,10,'100',$2,'c100',$3,'price_F1',9900,$4,$5,null,true,$5) r",
+  [event,version,attempt,sub,status])).rows[0].r
+ const agree=async ref=>db.query("select wccm_mlo_record_consent($1,'100','CA','test','terms',9900,'next',9,'confirm','price_F1')",[ref])
+ await agree('one')
+ assert.equal((await reserve('a')).ok,true)
+ assert.equal((await webhook('e1',1,'a','sub_old','incomplete_expired')).ok,true)
+ assert.equal((await webhook('e1',1,'a','sub_old','incomplete_expired')).duplicate,true)
+ assert.equal((await member()).attempt,null)
+ assert.equal((await member()).founding_ended,false)
+ assert.equal((await reserve('b')).ok,false)
+ await agree('two')
+ assert.equal((await reserve('b')).ok,true)
+ assert.equal((await webhook('late',1,'a','sub_old','incomplete_expired')).ok,false)
+ assert.equal((await webhook('e2',3,'b','sub_new','active')).ok,true)
+ assert.equal((await reserve('c')).ok,false)
+ assert.equal((await member()).paid_once,true)
+ assert.equal((await webhook('e3',4,'b','sub_new','canceled')).ok,true)
+ assert.equal((await member()).founding_ended,true)
+ assert.equal(await approve(100),100)
+ assert.equal((await db.query("select count(*)::int n from wccm_mlo_consent_records where subject='100'")).rows[0].n,2)
+ console.log('Local PG: #100 expiry, duplicate, re-consent, new attempt, stale event, paid activation and cancellation passed')
+ await db.exec("update wccm_mlo_members set status='active' where subject='1'")
  await db.exec("update wccm_mlo_members set cancel_at=4102444800 where subject='1'")
  const ended=async()=> (await db.query("select founding_ended from wccm_mlo_members where subject='1'")).rows[0].founding_ended
  assert.equal(await ended(),false)

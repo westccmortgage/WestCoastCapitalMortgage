@@ -116,6 +116,7 @@ function createPersistentSupabaseMock(seed) {
       if (body.p_update_sub) {
         m.subscription = body.p_subscription
         m.status = body.p_status
+        if(m.status==='active')m.paid_once=true
         m.cancel_at = body.p_cancel_at
         m.version += 1
       } else {
@@ -207,6 +208,7 @@ test('Supabase store survives cold restarts and parallel checkout/webhook reques
       const m = supa.tables.wccm_mlo_members.get(subject)
       return Response.json({
         id: 'sub_Supa1', customer: 'cus_Supa1', livemode: true, status: subState.status,
+        latest_invoice:{paid:true,status:'paid',amount_paid:19900,amount_remaining:0,currency:'usd',customer:'cus_Supa1',subscription:'sub_Supa1'},
         metadata: { wccm_attempt: m.attempt },
         items: { data: [{ quantity: 1, price: { id: 'price_1S', unit_amount: 19900, currency: 'usd', livemode: true, billing_scheme: 'per_unit', recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } } }] }
       })

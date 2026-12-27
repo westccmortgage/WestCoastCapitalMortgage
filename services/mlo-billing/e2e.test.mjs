@@ -115,7 +115,7 @@ test('Full E2E: closed gates -> login -> consent -> checkout -> webhook -> OurMT
     }
     if (p === '/v1/subscriptions/sub_E2E') {
       const row = db.prepare('SELECT attempt FROM members WHERE subject=?').get(subject)
-      return Response.json({ ...sub, metadata: { wccm_attempt: row.attempt } })
+      return Response.json({ ...sub, latest_invoice:{paid:true,status:'paid',amount_paid:19900,amount_remaining:0,currency:'usd',customer:'cus_E2E',subscription:'sub_E2E'}, metadata: { wccm_attempt: row.attempt } })
     }
     if (p === '/v1/billing_portal/sessions') {
       return Response.json({ livemode: true, customer: 'cus_E2E', url: 'https://billing.stripe.com/e2e' })

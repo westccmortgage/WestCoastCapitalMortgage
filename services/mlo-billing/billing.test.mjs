@@ -35,9 +35,11 @@ function fixture() {
       if(state.timeout)throw Error('ambiguous')
       return Response.json({livemode:true,customer:sub.customer,currency:'usd',amount_subtotal:price.unit_amount,amount_total:state.total??price.unit_amount,mode:'subscription',status:'open',url:'https://checkout.stripe.com/example'})
     }
-    if(path==='/v1/subscriptions/sub_Fake'){
+    if(path==='/v1/subscriptions/'+sub.id){
       if(state.outage)return new Response('',{status:500})
-      return Response.json({...sub,metadata:{wccm_attempt:row().attempt}})
+      return Response.json({latest_invoice:{paid:true,status:'paid',amount_paid:price.unit_amount,
+        amount_remaining:0,currency:'usd',customer:sub.customer,subscription:sub.id},
+        ...sub,metadata:{wccm_attempt:state.eventAttempt??row().attempt}})
     }
     if(path==='/v1/billing_portal/sessions')return Response.json({
       livemode:true,customer:sub.customer,url:'https://billing.stripe.com/example'})
@@ -49,7 +51,7 @@ function fixture() {
   state.event=(id='evt_One',delta=0,suffix='',change={})=>{
     const raw=JSON.stringify({object:'event',id,type:'customer.subscription.updated',livemode:true,
       data:{object:{object:'subscription',id:sub.id,customer:'cus_Fake',status:'active'}},...change})
-    const t=now+delta
+    const t=state.time+delta
     const sig=sign('sha256',env.SIGNING_SECRET).update(t+'.'+raw).digest('hex')
     return state.post('webhook',raw+suffix,{'stripe-signature':'t='+t+',v1='+sig})
   }
@@ -439,5 +441,77 @@ test('100th approval: distinct founding prices and one monthly line. No reuse af
   consent(f,'CA',9900,f.env.FOUNDING_PRICE_1)
   assert.equal((await f.post()).status,403)
   assert.equal(f.calls.length,0)
+ }
+})
+
+test('approval 100 retries unpaid expiry only after fresh consent; retired events cannot bind again',async()=>{
+ const f=fixture()
+ f.db.exec('UPDATE members SET approval_number=100')
+ consent(f,'CA',9900,f.env.FOUNDING_PRICE_1)
+ const read=billing({db:f.db,env:f.env,clock:()=>f.time,authenticate:async()=>f.user})
+ const get=async path=>(await read(new Request('https://westcoastcapitalmortgage.com/billing/'+path,{headers:{origin:'https://westcoastcapitalmortgage.com',authorization:'Bearer dummy'}}))).json()
+ assert.equal((await f.post()).status,200)
+ const first=f.row().attempt
+ f.db.exec('UPDATE members SET eligibility_until=eligibility_until+90000; UPDATE approved_states SET valid_until=valid_until+90000')
+ f.sub.status='incomplete'
+ await f.event('evt_pending')
+ assert.equal((await get('entitlement')).entitled,false)
+ f.time+=23*3600
+ f.sub.status='incomplete_expired'
+ f.sub.latest_invoice={status:'void',amount_paid:0,customer:f.sub.customer,subscription:f.sub.id}
+ assert.equal((await f.event('evt_expired')).status,200)
+ assert.equal((await f.event('evt_expired')).status,200)
+ assert.equal(f.row().attempt,null)
+ assert.equal(f.row().approval_number,100)
+ assert.equal(f.row().founding_ended,0)
+ assert.equal((await f.post()).status,403)
+ const me=await get('me')
+ assert.equal(me.monthlyUsd,99)
+ const postConsent=()=>f.post('consent',JSON.stringify({states:['CA'],confirmed:true,terms:me.termsVersion,
+    nextRenewalLabel:me.consent.prompt.nextRenewalLabel,exactWording:me.consent.prompt.exactWording}),{'content-type':'application/json'})
+ f.env.CHECKOUT='off'
+ assert.equal((await postConsent()).status,503)
+ assert.equal((await f.post()).status,503)
+ f.env.CHECKOUT='enabled'
+ assert.equal((await postConsent()).status,201)
+ assert.equal((await f.post()).status,200)
+ const second=f.row().attempt
+ assert.ok(second && first!==second)
+ f.eventAttempt=first
+ await f.event('evt_late1')
+ assert.equal(f.row().status,null)
+ assert.equal(f.row().attempt,second)
+ assert.equal((await get('entitlement')).entitled,false)
+ f.sub.id='sub_New'
+ f.sub.status='active'
+ delete f.sub.latest_invoice
+ delete f.eventAttempt
+ await f.event('evt_paid')
+ assert.equal((await get('entitlement')).entitled,true)
+ f.sub.id='sub_Fake'
+ await f.event('evt_late2')
+ assert.equal(f.row().subscription,'sub_New')
+ assert.equal((await f.post()).status,409)
+ assert.equal(f.calls.filter(c=>c.path==='/v1/checkout/sessions').length,2)
+ f.sub.id='sub_New'
+ f.sub.status='canceled'
+ await f.event('evt_end')
+ assert.equal(f.row().founding_ended,1)
+ assert.equal((await get('entitlement')).entitled,false)
+ assert.equal((await get('me')).monthlyUsd,199)
+ assert.equal(f.row().approval_number,100)
+})
+test('unverified active or ambiguous expiry cannot grant access or release checkout',async()=>{
+ for(const status of ['active','incomplete_expired']){
+  const f=fixture()
+  await f.post()
+  const attempt=f.row().attempt
+  f.sub.status=status
+  f.sub.latest_invoice=null
+  await f.event()
+  assert.equal(f.row().status,'review')
+  assert.equal(f.row().paid_once,0)
+  assert.equal(f.row().attempt,attempt)
+  assert.equal((await f.post()).status,409)
  }
 })

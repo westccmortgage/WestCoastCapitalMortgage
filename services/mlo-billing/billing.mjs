@@ -92,7 +92,11 @@ export function ledger(path) {
       price TEXT NOT NULL, monthly_cents INTEGER NOT NULL,
       attempt TEXT UNIQUE, started INTEGER, expires INTEGER, reserved_consent TEXT,
       subscription TEXT UNIQUE, status TEXT, cancel_at INTEGER,
-      approval_number INTEGER, founding_ended INTEGER DEFAULT 0, version INTEGER NOT NULL DEFAULT 0
+      approval_number INTEGER, founding_ended INTEGER DEFAULT 0, paid_once INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 0
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS expired_membership_attempts(
+      subscription TEXT PRIMARY KEY, subject TEXT NOT NULL REFERENCES members(subject),
+      attempt TEXT UNIQUE NOT NULL, consent_ref TEXT NOT NULL
     ) STRICT;
     CREATE TABLE IF NOT EXISTS approved_states(
       subject TEXT NOT NULL REFERENCES members(subject),
@@ -408,7 +412,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
       termsVersion,
       checkoutEnabled: gatesOpen,
       subscription: {
-        active: m.status==='active',
+        active: m.status==='active' && Boolean(m.paid_once),
         status: m.status || 'none',
         cancelAt: m.cancel_at || null,
         hasPendingCheckout: Boolean(m.attempt && !m.subscription)
@@ -587,7 +591,7 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
       states.every(s=>ALLOWED_STATES.includes(s.state) && s.mlo_ref.trim() &&
         s.entity_ref.trim() && s.valid_until>now)
     const scopeMatches=validStates && m.consent_states===stateCodes.join(',')
-    if (m.status!=='active' || !id(m.subscription,'sub')) {
+    if (m.status!=='active' || !m.paid_once || !id(m.subscription,'sub')) {
       return json(200, {
         entitled: false,
         reason: m.status==='review' ? 'under_review' : (m.status || 'inactive'),
@@ -682,16 +686,28 @@ export function billing({db, store: explicitStore, env, authenticate, transport=
     if(!m || !m.attempt) return json(200)
     await verifyMerchant()
     if(m.subscription && m.subscription!==o.id) {
+      if(await store.wasExpired(m.subject,o.id)) return json(200)
       await store.recordUnexpectedSubscription({ eventId: e.id, receivedAt: clock(), subject: m.subject })
       return json(200)
     }
-    const s=await stripe('subscriptions/'+o.id)
+    const s=await stripe('subscriptions/'+o.id+'?expand[]=latest_invoice')
     ok(s.livemode && s.id===o.id && s.customer===m.customer,502)
+    // A retired subscription cannot bind to the replacement attempt.
+    if(s.metadata?.wccm_attempt!==m.attempt && await store.wasExpired(m.subject,s.id)) return json(200)
     const item=s.items?.data?.[0]
     const matches=m.reserved_consent===memberSnapshot(m) && s.metadata?.wccm_attempt===m.attempt &&
       s.items?.data?.length===1 && !s.items.has_more && item.quantity===1 && monthly(item.price,m)
-    const canceled=s.status==='canceled' || m.status==='canceled'
-    const status=canceled?'canceled':matches?s.status:'review'
+    const inv=s.latest_invoice
+    const paid=inv?.status==='paid' && inv.paid===true && inv.customer===m.customer &&
+      inv.subscription===s.id && inv.currency==='usd' && inv.amount_paid===m.monthly_cents &&
+      inv.amount_remaining===0 && !inv.paid_out_of_band
+    const canceled=m.status==='canceled' || (s.status==='canceled' && m.paid_once && m.subscription===s.id)
+    const expired=s.status==='incomplete_expired' && !m.paid_once && !m.founding_ended &&
+      (!m.status || m.status==='incomplete') && (!m.subscription || m.subscription===s.id) &&
+      inv?.status==='void' && inv.amount_paid===0 && inv.customer===m.customer && inv.subscription===s.id
+    const ambiguous=(s.status==='active' && !paid) || (s.status==='incomplete_expired' && !expired) ||
+      (s.status==='canceled' && !canceled)
+    const status=canceled?'canceled':matches && !ambiguous?s.status:'review'
     const cancelAt=s.cancel_at || (s.cancel_at_period_end?s.current_period_end:null)
     const reviewReason=!matches?'mismatch':canceled?'canceled':cancelAt?'cancel_scheduled':status
     const applied=await store.applyWebhookAtomic({
