@@ -8,6 +8,7 @@
   /* Chinese overlay (Simplified). Strings not listed here fall back to English
      under the ZH setting, so coverage can grow over time without risk. */
   var ZH = {
+    "Completed SCDHA™ Divorce Home & Mortgage Advisor training at StateCourse, the school he founded": "已完成 StateCourse（他创办的学校）的 SCDHA™ Divorce Home & Mortgage Advisor 培训",
     /* Navigation */
     "Buy a Home": "购房", "Home Search": "房源搜索", "Realty": "房地产", "Refinance": "再融资",
     "Today's Rates": "今日利率", "Loans": "贷款", "Investors": "投资者", "Resources": "资源中心",
@@ -1272,6 +1273,7 @@
     "His background combines mortgage lending, real estate brokerage, luxury residential development, and practical deal analysis. That experience shapes a company built around clear guidance, disciplined loan strategy, and real human review.": ["Su experiencia combina préstamos hipotecarios, corretaje de bienes raíces, desarrollo residencial de lujo y análisis práctico de operaciones. Esa experiencia define una empresa basada en orientación clara, una estrategia de préstamo disciplinada y una revisión humana real.", "Его опыт объединяет ипотечное кредитование, брокерскую работу с недвижимостью, девелопмент элитного жилья и практический анализ сделок. На этом опыте построена компания: понятные консультации, продуманная стратегия кредита и живая проверка человеком."],
     "California Real Estate Broker — DRE #01385024": ["Corredor de bienes raíces de California — DRE #01385024", "Брокер по недвижимости Калифорнии — DRE #01385024"],
     "Purchase, refinance, jumbo, Non-QM, and DSCR experience": ["Experiencia en compra, refinanciamiento, jumbo, Non-QM y DSCR", "Опыт в покупке, рефинансировании, джамбо, Non-QM и DSCR"],
+    "Completed SCDHA™ Divorce Home & Mortgage Advisor training at StateCourse, the school he founded": ["Completó la formación SCDHA™ Divorce Home & Mortgage Advisor en StateCourse, la escuela que fundó", "Прошёл обучение SCDHA™ Divorce Home & Mortgage Advisor в StateCourse, школе, которую он основал"],
     "Luxury residential development background": ["Experiencia en desarrollo residencial de lujo", "Опыт в девелопменте элитного жилья"],
     "Speaks English, Russian and Ukrainian ·": ["Habla inglés, ruso y ucraniano ·", "Говорит на английском, русском и украинском ·"],
     "Russian and Ukrainian speaking clients": ["Clientes de habla rusa y ucraniana", "Клиенты, говорящие по-русски и по-украински"],
