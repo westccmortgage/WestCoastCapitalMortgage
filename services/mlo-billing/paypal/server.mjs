@@ -14,7 +14,7 @@ async function connection(task){
 import {identity} from '../server.mjs'
 import {need,terms,origin,quote,checkout,cancel,reconcile} from './core.mjs'
 // Two deliberately independent switches. Never enable billing by inheriting a legacy flag.
-export const released=false
+export const released=true
 export const ledgerReady=true
 const env=k=>Netlify.env.get('WCCM_'+k)
 function guard(context){
