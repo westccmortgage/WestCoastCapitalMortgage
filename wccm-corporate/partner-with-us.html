@@ -403,7 +403,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
    const payload={nmls:id.value,name:byId('legal-name').value.trim(),email:byId('work-email').value.trim(),states}
    busy=true;id.disabled=true;controls.forEach(el=>el.disabled=true);result.textContent='Submitting securely…'
    try{
-     const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',credentials:'omit'})
+     // Keep the strict four-field JSON body intact when site attribution decorates string requests.
+     const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:new TextEncoder().encode(JSON.stringify(payload)),redirect:'error',credentials:'omit'})
      if(r.status!==202||(await r.json()).received!==true)throw Error()
      f.reset();f.hidden=true
      result.textContent='Request received for manual review. We will contact you by email. No payment was taken.'
