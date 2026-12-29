@@ -361,6 +361,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <label><input type="checkbox" value="TX" disabled> TX</label>
         </fieldset>
         <p>WCCM will check your identity, license and eligibility in each state and contact you about this request. Applying does not reserve a price, grant sponsorship or authorize origination. Required regulatory approvals must be in effect before you conduct business.</p>
+        <label id="source-choice" hidden><input type="checkbox" id="source-opt" disabled> Allow WCCM to save the campaign source with this application (optional).</label>
         <button type="submit" disabled>Submit for qualification review</button>
       </div>
     </form>
@@ -381,6 +382,30 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script>
 (()=>{
  const byId=id=>document.getElementById(id), f=byId('individual-review'), id=byId('individual-id'), detail=byId('individual-details'), next=byId('next-details'), result=byId('review-result')
+ function placement(search) {
+     const q=new URLSearchParams(search)
+     const one=k=>q.getAll(k).length===1?q.get(k):null
+     if(one('utm_campaign')==='first100'&&one('utm_medium')==='email'&&one('utm_source')==='email-fix')return 'first100_email_fix'
+     if(one('utm_campaign')!=='mlo_flip'||one('utm_medium')!=='organic_social')return
+     const matches=new Map([
+       ['tag_en/gmb','mlo_flip_488614651'],
+       ['tag_en/facebook','mlo_flip_488614989'],
+       ['tag_en/instagram','mlo_flip_488615064'],
+       ['tag_en/linkedin','mlo_flip_488615155'],
+       ['tag_en/tiktok','mlo_flip_488615273'],
+       ['tag_en/youtube','mlo_flip_488615340'],
+       ['tag_ru/facebook','mlo_flip_488615661'],
+       ['tag_ru/instagram','mlo_flip_488615840'],
+       ['tag_ru/linkedin','mlo_flip_488615926'],
+       ['tag_ru/tiktok','mlo_flip_488616021'],
+       ['tag_ua/facebook','mlo_flip_488616379']
+     ])
+     const content=one('utm_content'),source=one('utm_source')
+     if(!content||!source||content.includes('/')||source.includes('/'))return
+     return matches.get(content+'/'+source)
+   }
+ const source=placement(location.search)
+ byId('source-choice').hidden=!source
  const controls=detail.querySelectorAll('input,button')
  let busy=false
  function validate(){
@@ -400,13 +425,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
    e.preventDefault()
    if(busy||!validate())return
    if(detail.hidden)return reveal()
-   const states=Array.from(detail.querySelectorAll('input:checked'),x=>x.value)
+   const states=Array.from(detail.querySelectorAll('fieldset input:checked'),x=>x.value)
    if(!states.length){result.textContent='Select at least one state.';result.focus();return}
    const payload={nmls:id.value,name:byId('legal-name').value.trim(),email:byId('work-email').value.trim(),states}
    busy=true;id.disabled=true;controls.forEach(el=>el.disabled=true);result.textContent='Submitting securely…'
    try{
      // Keep the strict four-field JSON body intact when site attribution decorates string requests.
-     const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json'},body:new TextEncoder().encode(JSON.stringify(payload)),redirect:'error',credentials:'omit'})
+     const r=await fetch(f.action,{method:'POST',headers:{'Content-Type':'application/json',
+       ...(source&&byId('source-opt').checked?{'X-WCCM-Campaign':source}:{})},body:new TextEncoder().encode(JSON.stringify(payload)),redirect:'error',credentials:'omit'})
      if(r.status!==202||(await r.json()).received!==true)throw Error()
      f.reset();f.hidden=true
      result.textContent='Request received for manual review. We will contact you by email. No payment was taken.'
