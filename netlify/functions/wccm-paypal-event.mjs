@@ -1,3 +1,4 @@
+import {consume} from '../../services/mlo-billing/paypal/server.mjs'
 // Receipt only. No checkout, activation, mail or payment operations.
 const endpoint='https://westcoastcapitalmortgage.com/billing/paypal/webhook'
 const verifier='https://westccmortgage.netlify.app/.netlify/functions/wccm-paypal-event'
@@ -68,7 +69,9 @@ export async function receive(req,context,get,send){
   if(h.id!==hook||h.url!==endpoint||h.event_types.length!==7||!events.every(n=>h.event_types.some(t=>t.name===n)))return respond(503)
   const result=await send(db+'/rest/v1/rpc/wccm_pp_receive',{...opts,headers:{'content-type':'application/json',apikey:key,...(key.startsWith('sb_secret_')?{}:{authorization:'Bearer '+key})},
    body:JSON.stringify({p_event:event.id,p_kind:event.event_type,p_resource:event.resource.id,p_hook:hook})})
-  return respond(result.status===200&&await result.json()===true?204:503)
+  if(result.status!==200||await result.json()!==true)return respond(503)
+  await consume(event,context)
+  return respond(204)
  }catch{return respond(503)}
 }
 export default (req,context)=>receive(req,context,k=>k==='SITE_ID'?process.env.SITE_ID:Netlify.env.get(k),fetch)

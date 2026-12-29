@@ -144,14 +144,23 @@
     <h2>Proposed WCCM membership · CA, FL and TX</h2>
     <p>One approved state costs $199/month. The first 100 approved members pay $99/month for that state while continuously subscribed. Each additional approved state costs $50/month.</p>
     <p>The separate $195 fee per closed, funded file requires a legally permitted written agreement. Processing is separate. Neither is part of membership checkout.</p>
-    <p>Enrollment and payments are paused. You can request a free OurMTG walkthrough without a card, account or borrower information. A request does not reserve a founding spot.</p>
+    <p id="hold">Enrollment and payments are paused. You can request a free OurMTG walkthrough without a card, account or borrower information. A request does not reserve a founding spot.</p>
     <a href="/partner-with-us.html#mlo">Request a free walkthrough</a>
   </section>
+<section id="membership" aria-live="polite">
+    <form id="member-login" hidden method="post" action="/billing/portal">
+      <h2>Review or manage membership</h2>
+      <label>Member email <input required type="email" name="email" autocomplete="username"></label>
+      <label>Password <input required type="password" name="password" autocomplete="current-password"></label>
+      <button type="submit">Sign in</button><output></output>
+    </form>
+  </section>
 </main>
+<script type="module" src="/billing/portal/portal.js"></script>
 
 <footer>
   West Coast Capital Mortgage Inc. · NMLS #2817729 · CA DRE Corp #02440065 · FL OFR #MBR8669.
-  OurMTG access is granted only from server-verified active membership and eligibility — never on a Stripe redirect.
+  PayPal confirmation alone does not grant membership access.
 </footer>
 
 </body>
