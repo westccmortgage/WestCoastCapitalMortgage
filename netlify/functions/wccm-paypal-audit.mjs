@@ -49,10 +49,10 @@ function checkPlan(id,p){
     (p.taxes!==undefined&&!zero(p.taxes?.percentage)))fail()
  return amounts[index]
 }
-// One scheduled catalog-only run. No HTTP invocation, customer or subscription operations.
-export const config={schedule:'55 15 29 12 *'}
+// Temporary read-only audit. No HTTP route. No charge or subscription operations.
+export const config={schedule:'18 6 29 12 *'}
 export default async function run(req,context){
- if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()<Date.parse('2026-12-29T15:55:00.000Z')||Date.now()>=Date.parse('2026-12-29T15:56:59.000Z'))return
+ if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()>=Date.parse('2026-12-29T06:50Z'))return
  const report={oauth:0,app:false,plans:0,valid:0,active:0,webhooks:0,exact:0,stage:'env'}
  try{
   report.db=false
@@ -60,7 +60,7 @@ export default async function run(req,context){
   const id=Netlify.env.get('WCCM_PAYPAL_LIVE_CLIENT_ID'), secret=Netlify.env.get('WCCM_PAYPAL_LIVE_CLIENT_SECRET')
   if(!id||!secret)return
   const base='https://api-m.paypal.com/v1/'
-  const options={redirect:'error',signal:AbortSignal.timeout(7000)}
+  const options={redirect:'error',signal:AbortSignal.timeout(18000)}
   report.stage='oauth'
   const r=await fetch(base+'oauth2/token',{...options,method:'POST',headers:{authorization:'Basic '+Buffer.from(id+':'+secret).toString('base64'),'content-type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'})
   report.oauth=r.status
@@ -94,24 +94,6 @@ export default async function run(req,context){
     report.readback=saved.id===h.id&&saved.url===h.url&&saved.event_types.length===7&&events.every(n=>saved.event_types.some(t=>t.name===n))
    }
    if(h.event_types.length===7&&events.every(name=>h.event_types.some(t=>t.name===name)))report.exact++
-  }
-  if(!report.db||!report.denied||!report.app||report.valid!==6||report.plans!==6||
-    report.webhooks!==1||report.exact!==1||!report.bound||!report.config||!report.readback)return
-  report.stage='activate'
-  for(const id of plans){
-    const path='billing/plans/'+id
-    const before=await get(path)
-    checkPlan(id,before)
-    if(before.status==='ACTIVE')continue
-    if(!['CREATED','INACTIVE','DRAFT'].includes(before.status)||Date.now()>=Date.parse('2026-12-29T15:56:59.000Z'))return
-    const result=await fetch(base+path+'/activate',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
-      headers:{authorization:'Bearer '+data.access_token,'Content-Type':'application/json','PayPal-Request-Id':'wccm-act-'+id}})
-    report.status=result.status
-    if(result.status!==204)return
-    const after=await get(path)
-    checkPlan(id,after)
-    if(after.status!=='ACTIVE')return
-    report.active++
   }
   report.stage='done'
  }catch{}finally{console.log(JSON.stringify(report))}
