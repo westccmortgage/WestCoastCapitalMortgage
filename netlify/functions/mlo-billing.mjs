@@ -2,9 +2,11 @@
 // Do not let old environment flags override the hold or quote legacy plans.
 import { createNetlifyBillingHandler } from '../../services/mlo-billing/netlify-function.mjs'
 import { boundCatalog, pinWccmCatalog, inspectCatalog } from '../../services/mlo-billing/catalog.mjs'
+import paypalEvent from './wccm-paypal-event.mjs'
 let handler, smoke
-export default async function locked(req) {
+export default async function locked(req,context) {
   const path = new URL(req.url).pathname
+  if (path==='/billing/paypal/webhook') return paypalEvent(req,context)
   if (['/billing/checkout','/billing/consent','/billing/state-change','/billing/me'].includes(path)) {
     return Response.json({error:'enrollment_paused'}, {status:503, headers:{'Cache-Control':'no-store'}})
   }
