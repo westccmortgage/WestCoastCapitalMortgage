@@ -5,9 +5,10 @@ const host='https://api-m.paypal.com/v1/'
 const events=Object.freeze(['PAYMENT.SALE.COMPLETED','PAYMENT.SALE.REFUNDED','PAYMENT.SALE.REVERSED',
  'BILLING.SUBSCRIPTION.CANCELLED','BILLING.SUBSCRIPTION.SUSPENDED','BILLING.SUBSCRIPTION.EXPIRED','BILLING.SUBSCRIPTION.PAYMENT.FAILED'])
 const id=x=>typeof x==='string'&&/^[A-Z0-9-]{4,80}$/.test(x)
-const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v2'}})
+const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v3'}})
 export async function receive(req,context,get,send){
- if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7')return respond(404)
+ if(!context?.site?.id)return respond(501)
+ if(context.site.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7')return respond(409)
  if(get('SITE_ID')!==context.site.id)return respond(503)
  if(context.deploy?.context!=='production')return respond(403)
  if(context.deploy.published!==true)return respond(503)
