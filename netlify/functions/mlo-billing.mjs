@@ -7,6 +7,10 @@ import paypalEvent from './wccm-paypal-event.mjs'
 let handler
 export default async function locked(req,context) {
   const path = new URL(req.url).pathname
+  if(req.method==='GET'&&req.url==='https://westccmortgage.netlify.app/.netlify/functions/mlo-billing'&&req.headers.get('X-WCCM-Verify')==='member-state'){
+    const {verify}=await import('../../services/mlo-billing/paypal/readiness.mjs')
+    return new Response(null,{status:204,headers:{'Cache-Control':'no-store','X-WCCM-Readiness':await verify(context)}})
+  }
   if (path==='/billing/paypal/webhook') return paypalEvent(req,context)
   if (path.startsWith('/billing/paypal/')||path==='/.netlify/functions/mlo-billing') return route(req,context)
   if (['/billing/checkout','/billing/consent','/billing/state-change','/billing/me'].includes(path)) {
