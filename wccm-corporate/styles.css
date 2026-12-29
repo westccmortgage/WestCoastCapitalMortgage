@@ -980,3 +980,10 @@ footer.footer .wccm-license-line{color:var(--gray)}
 }
 
 #texas-consumer-notice{scroll-margin-top:110px}
+
+/* Homepage: loan officer recruiting band */
+.mlo-band{display:block;background:#ffd577;color:#0b2345;font-size:1.06rem;line-height:1.5}
+.mlo-band .wrap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding-block:16px}
+.mlo-band u{font-weight:700;text-underline-offset:4px}
+.mlo-band:hover{background:#ffcb57}
+.mlo-band:focus-visible{outline:3px solid #0b4487;outline-offset:-3px}
