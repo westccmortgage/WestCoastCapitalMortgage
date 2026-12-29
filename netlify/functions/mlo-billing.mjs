@@ -20,7 +20,7 @@ export default async function locked(req,context) {
   if(path==='/billing/portal' || path==='/billing/portal/') {
     response.headers.set('X-WCCM-Enrollment','paused')
     if(boundCatalog(catalog)) response.headers.set('X-WCCM-Offer','2026-12-27')
-    if(req.method==='GET'&&req.headers.get('X-WCCM-Verify')==='member-state'&&new URL(req.url).origin==='https://westcoastcapitalmortgage.com'){
+    if(req.method==='GET'&&req.headers.get('X-WCCM-Verify')==='member-state'&&['https://westcoastcapitalmortgage.com','https://westccmortgage.netlify.app'].includes(new URL(req.url).origin)){
       const status=await verify(context)
       response.headers.set('X-WCCM-Readiness',status||'paused')
     }

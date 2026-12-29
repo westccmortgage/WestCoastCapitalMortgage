@@ -52,7 +52,7 @@ function checkPlan(id,p){
 // Fixed read-only production readiness probe. No input or credentials from request.
 let audit
 export async function verify(context){
- if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()>=Date.parse('2026-12-29T15:54Z'))return 'paused'
+ if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()>=Date.parse('2026-12-29T15:54Z'))return 'guarded'
  audit??=run()
  return audit
 }
@@ -62,16 +62,16 @@ async function run(){
   report.db=false
   try{await auditDB(report)}catch(e){report.dbError=['28P01','42501','ENETUNREACH','CONNECT_TIMEOUT','ECONNRESET','ENOTFOUND','ERR_TLS_CERT_ALTNAME_INVALID'].includes(e?.code)?e.code:'failed'}
   const id=Netlify.env.get('WCCM_PAYPAL_LIVE_CLIENT_ID'), secret=Netlify.env.get('WCCM_PAYPAL_LIVE_CLIENT_SECRET')
-  if(!id||!secret)return "paused"
+  if(!id||!secret)return 'unverified'
   const base='https://api-m.paypal.com/v1/'
   const options={redirect:'error',signal:AbortSignal.timeout(18000)}
   report.stage='oauth'
   const r=await fetch(base+'oauth2/token',{...options,method:'POST',headers:{authorization:'Basic '+Buffer.from(id+':'+secret).toString('base64'),'content-type':'application/x-www-form-urlencoded'},body:'grant_type=client_credentials'})
   report.oauth=r.status
-  if(r.status!==200)return "paused"
+  if(r.status!==200)return 'unverified'
   const data=await r.json()
   report.app=!!data.app_id
-  if(!data.access_token||data.token_type!=='Bearer')return "paused"
+  if(!data.access_token||data.token_type!=='Bearer')return 'unverified'
   const get=async path=>{
    const response=await fetch(base+path,{...options,headers:{authorization:'Bearer '+data.access_token}})
    if(response.status!==200)throw Error()
@@ -80,7 +80,7 @@ async function run(){
   report.stage='catalog'
   const entries=await Promise.all(plans.map(p=>get('billing/plans/'+p)))
   for(const [i,p] of entries.entries()){
-   if(p.id!==plans[i]||p.product_id!==product)return "paused"
+   if(p.id!==plans[i]||p.product_id!==product)return 'unverified'
    report.plans++
    if(p.status==='ACTIVE')report.active++
    try{checkPlan(plans[i],p);report.valid++}catch{}
@@ -101,8 +101,8 @@ async function run(){
   }
   report.stage='done'
  }catch{}
- if(!report.db||!report.denied)return 'paused'
+ if(!report.db||!report.denied)return 'restricted'
  if(!(report.app&&report.oauth===200&&report.plans===6&&report.valid===6&&report.webhooks===1&&report.exact===1&&report.bound&&report.config&&report.readback&&report.stage==='done'))return 'ledger'
- return report.active===0?'verified-held':'verified-recheck'
+ return report.active===0?(/^sb_publishable_[\w-]+$/.test(Netlify.env.get('WCCM_AUTH_PUBLIC_KEY'))?'verified-held':'verified-no-login'):'verified-recheck'
 
 }
