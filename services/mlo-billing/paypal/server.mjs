@@ -15,7 +15,7 @@ import {identity} from '../server.mjs'
 import {need,terms,origin,quote,checkout,cancel,reconcile} from './core.mjs'
 // Two deliberately independent switches. Never enable billing by inheriting a legacy flag.
 export const released=false
-export const ledgerReady=false
+export const ledgerReady=true
 const env=k=>Netlify.env.get('WCCM_'+k)
 function guard(context){
  need(context?.site?.id==='7719aeab-0c85-4f7c-96a9-d4850227b1e7'&&context.deploy?.published===true&&context.deploy.context==='production'&&env('MERCHANT')==='WCCM')
@@ -53,7 +53,9 @@ export async function portal(req,context){
  try{
   guard(context)
   const u=new URL(req.url),action=u.pathname.split('/').pop()
+  if(!released&&action==='subscribe')return reply(503)
   if(u.href===origin+'/billing/paypal/config'&&req.method==='GET'){
+   if(!released)return reply(200,{accepting:false})
    const publicKey=env('AUTH_PUBLIC_KEY')
    if(!/^sb_publishable_[\w-]+$/.test(publicKey))return reply(503)
    return reply(200,{publicKey,accepting:released})
