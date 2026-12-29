@@ -1,12 +1,12 @@
 // Receipt only. No checkout, activation, mail or payment operations.
 const endpoint='https://westcoastcapitalmortgage.com/billing/paypal/webhook'
-const verifier='https://westccmortgage.netlify.app/billing/paypal/webhook'
+const verifier='https://westccmortgage.netlify.app/.netlify/functions/wccm-paypal-event'
 const db='https://diqukqhbmqcheffhensp.supabase.co'
 const host='https://api-m.paypal.com/v1/'
 const events=Object.freeze(['PAYMENT.SALE.COMPLETED','PAYMENT.SALE.REFUNDED','PAYMENT.SALE.REVERSED',
  'BILLING.SUBSCRIPTION.CANCELLED','BILLING.SUBSCRIPTION.SUSPENDED','BILLING.SUBSCRIPTION.EXPIRED','BILLING.SUBSCRIPTION.PAYMENT.FAILED'])
 const id=x=>typeof x==='string'&&/^[A-Z0-9-]{4,80}$/.test(x)
-const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v4'}})
+const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v5'}})
 export async function receive(req,context,get,send){
  const relay=!context?.site?.id&&req.url===endpoint
  if(!relay){
@@ -48,7 +48,7 @@ export async function receive(req,context,get,send){
    const headers={'content-type':'application/json'}
    for(const [k,v] of Object.entries(packet))headers['paypal-'+k.replaceAll('_','-')]=v
    const res=await send(verifier,{method:'POST',headers,body:raw,redirect:'error',signal:AbortSignal.timeout(17000)})
-   return respond(res.headers.get('x-wccm-listener')==='receipt-v4'&&[204,400,401,413,415].includes(res.status)?res.status:503)
+   return respond(res.headers.get('x-wccm-listener')==='receipt-v5'&&[204,400,401,413,415].includes(res.status)?res.status:503)
   }
   const hook=get('WCCM_PAYPAL_LIVE_WEBHOOK_ID'),client=get('WCCM_PAYPAL_LIVE_CLIENT_ID'),secret=get('WCCM_PAYPAL_LIVE_CLIENT_SECRET')
   const key=get('WCCM_SUPABASE_SERVICE_ROLE_KEY')
