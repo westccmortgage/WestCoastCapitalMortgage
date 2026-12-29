@@ -84,3 +84,48 @@ export async function portal(req,context){
   })
  }catch{return reply(409)}
 }
+
+// The front door and function origin are the same WCCM Netlify site. Preserve
+// authentication on the origin. Never forward cookies, passwords, or redirects.
+const worker='https://westccmortgage.netlify.app/.netlify/functions/mlo-billing'
+const reject=status=>Response.json({error:'unavailable'},{status,headers:{'cache-control':'private, no-store'}})
+export async function route(req,context,send=fetch){
+ try{
+  const u=new URL(req.url)
+  const backend=u.origin+u.pathname===worker
+  const op=backend?u.searchParams.get('op'):u.pathname.split('/').pop()
+  if(!['config','offer','subscribe','unsubscribe'].includes(op))return reject(404)
+  const canonical=origin+'/billing/paypal/'+op
+  if(u.href!==(backend?worker+'?op='+op:canonical))return reject(404)
+  if(req.method!==(op==='config'?'GET':'POST'))return reject(405)
+  if(op==='subscribe'&&!released)return reject(503)
+  const options={method:req.method,headers:{},redirect:'error',cache:'no-store'}
+  if(op!=='config'){
+   if(req.headers.get('origin')!==origin||req.headers.get('content-type')!=='application/json')return reject(403)
+   const auth=req.headers.get('authorization')
+   if(!/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth))return reject(401)
+   const reader=req.body?.getReader()
+   if(!reader)return reject(400)
+   let n=0,parts=[]
+   for(;;){
+    const {value,done}=await reader.read()
+    if(done)break
+    if((n+=value.length)>2048){await reader.cancel();return reject(413)}
+    parts.push(value)
+   }
+   const body=JSON.parse(Buffer.concat(parts).toString('utf8'))
+   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).sort().join(',')!==({offer:'',subscribe:'confirm,ref,terms,wording',unsubscribe:'cancel,ref'})[op])return reject(400)
+   options.body=JSON.stringify(body)
+   options.headers={'content-type':'application/json',origin,authorization:auth}
+  }
+  if(backend){
+   guard(context)
+   const response=await portal(new Request(canonical,options),context)
+   response.headers.set('X-WCCM-Member','v1')
+   return response
+  }
+  const res=await send(worker+'?op='+op,{...options,signal:AbortSignal.timeout(20000)})
+  if(res.headers.get('X-WCCM-Member')!=='v1'||![200,401,403,409,503].includes(res.status))return reject(503)
+  return Response.json(await res.json(),{status:res.status,headers:{'cache-control':'private, no-store','referrer-policy':'no-referrer'}})
+ }catch{return reject(503)}
+}
