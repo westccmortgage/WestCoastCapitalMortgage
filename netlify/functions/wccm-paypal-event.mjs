@@ -1,18 +1,21 @@
 // Receipt only. No checkout, activation, mail or payment operations.
 const endpoint='https://westcoastcapitalmortgage.com/billing/paypal/webhook'
+const verifier='https://westccmortgage.netlify.app/billing/paypal/webhook'
 const db='https://diqukqhbmqcheffhensp.supabase.co'
 const host='https://api-m.paypal.com/v1/'
 const events=Object.freeze(['PAYMENT.SALE.COMPLETED','PAYMENT.SALE.REFUNDED','PAYMENT.SALE.REVERSED',
  'BILLING.SUBSCRIPTION.CANCELLED','BILLING.SUBSCRIPTION.SUSPENDED','BILLING.SUBSCRIPTION.EXPIRED','BILLING.SUBSCRIPTION.PAYMENT.FAILED'])
 const id=x=>typeof x==='string'&&/^[A-Z0-9-]{4,80}$/.test(x)
-const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v3'}})
+const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v4'}})
 export async function receive(req,context,get,send){
- if(!context?.site?.id)return respond(501)
- if(context.site.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7')return respond(409)
+ const relay=!context?.site?.id&&req.url===endpoint
+ if(!relay){
+ if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7')return respond(404)
  if(get('SITE_ID')!==context.site.id)return respond(503)
  if(context.deploy?.context!=='production')return respond(403)
  if(context.deploy.published!==true)return respond(503)
- if(req.url!==endpoint)return respond(421)
+ if(req.url!==endpoint&&req.url!==verifier)return respond(421)
+ }
  if(req.method!=='POST')return respond(405)
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return respond(415)
  const packet={}
@@ -23,7 +26,7 @@ export async function receive(req,context,get,send){
  }
  if(packet.auth_algo!=='SHA256withRSA'||!Number.isFinite(Date.parse(packet.transmission_time))||
     !/^https:\/\/api(?:-m)?\.paypal\.com\/v1\/notifications\/certs\/[A-Za-z0-9-]+$/.test(packet.cert_url))return respond(401)
- let event
+ let event,raw
  try{
   const reader=req.body.getReader(),parts=[]
   let size=0
@@ -34,10 +37,19 @@ export async function receive(req,context,get,send){
    if(size>131072){await reader.cancel();return respond(413)}
    parts.push(value)
   }
-  event=JSON.parse(Buffer.concat(parts).toString('utf8'))
+  raw=Buffer.concat(parts)
+  event=JSON.parse(raw.toString('utf8'))
   if(!id(event?.id)||!events.includes(event.event_type)||!id(event.resource?.id))return respond(400)
  }catch{return respond(400)}
  try{
+  if(relay){
+   // WCCM front door has no Netlify context. Forward only signed envelope
+   // to this same WCCM site's fixed TLS URL. No cookies or other headers.
+   const headers={'content-type':'application/json'}
+   for(const [k,v] of Object.entries(packet))headers['paypal-'+k.replaceAll('_','-')]=v
+   const res=await send(verifier,{method:'POST',headers,body:raw,redirect:'error',signal:AbortSignal.timeout(17000)})
+   return respond(res.headers.get('x-wccm-listener')==='receipt-v4'&&[204,400,401,413,415].includes(res.status)?res.status:503)
+  }
   const hook=get('WCCM_PAYPAL_LIVE_WEBHOOK_ID'),client=get('WCCM_PAYPAL_LIVE_CLIENT_ID'),secret=get('WCCM_PAYPAL_LIVE_CLIENT_SECRET')
   const key=get('WCCM_SUPABASE_SERVICE_ROLE_KEY')
   if(!id(hook)||!client||!secret||!key||get('WCCM_MERCHANT')!=='WCCM'||get('WCCM_SUPABASE_URL')?.replace(/\/$/,'')!==db)return respond(503)

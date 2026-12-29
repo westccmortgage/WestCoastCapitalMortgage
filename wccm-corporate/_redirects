@@ -10,6 +10,7 @@ https://cawccm.com/* https://westcoastcapitalmortgage.com/:splat 301!
 http://cawccm.com/* https://westcoastcapitalmortgage.com/:splat 301!
 https://www.cawccm.com/* https://westcoastcapitalmortgage.com/:splat 301!
 http://www.cawccm.com/* https://westcoastcapitalmortgage.com/:splat 301!
+https://westccmortgage.netlify.app/billing/paypal/webhook /.netlify/functions/wccm-paypal-event 200!
 https://westccmortgage.netlify.app/* https://westcoastcapitalmortgage.com/:splat 301!
 
 # Canonical path redirects
