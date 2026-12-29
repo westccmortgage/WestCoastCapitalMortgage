@@ -19,7 +19,7 @@ function checkPlan(id,p){
  return amounts[index]
 }
 // Temporary read-only audit. No HTTP route. No charge or subscription operations.
-export const config={schedule:'43 3 29 12 *'}
+export const config={schedule:'57 3 29 12 *'}
 export default async function run(req,context){
  if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()>=Date.parse('2026-12-29T05:00Z'))return
  const report={oauth:0,app:false,plans:0,valid:0,active:0,webhooks:0,exact:0,stage:'env'}
@@ -54,6 +54,12 @@ export default async function run(req,context){
  'BILLING.SUBSCRIPTION.CANCELLED','BILLING.SUBSCRIPTION.SUSPENDED','BILLING.SUBSCRIPTION.EXPIRED','BILLING.SUBSCRIPTION.PAYMENT.FAILED'])
   for(const h of webhooks)if(h.url==='https://westcoastcapitalmortgage.com/billing/paypal/webhook'){
    report.webhooks++
+   report.bound=h.id===Netlify.env.get('WCCM_PAYPAL_LIVE_WEBHOOK_ID')
+   report.config=Netlify.env.get('WCCM_MERCHANT')==='WCCM'&&!!Netlify.env.get('WCCM_SUPABASE_SERVICE_ROLE_KEY')&&Netlify.env.get('WCCM_SUPABASE_URL')?.replace(/\/$/,'')==='https://diqukqhbmqcheffhensp.supabase.co'
+   if(report.bound&&/^[A-Z0-9]{17}$/.test(h.id)){
+    const saved=await get('notifications/webhooks/'+h.id)
+    report.readback=saved.id===h.id&&saved.url===h.url&&saved.event_types.length===7&&events.every(n=>saved.event_types.some(t=>t.name===n))
+   }
    if(h.event_types.length===7&&events.every(name=>h.event_types.some(t=>t.name===name)))report.exact++
   }
   report.stage='done'
