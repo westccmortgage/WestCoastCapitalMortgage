@@ -7,7 +7,10 @@ const events=Object.freeze(['PAYMENT.SALE.COMPLETED','PAYMENT.SALE.REFUNDED','PA
 const id=x=>typeof x==='string'&&/^[A-Z0-9-]{4,80}$/.test(x)
 const respond=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex','x-wccm-listener':'receipt-v1'}})
 export async function receive(req,context,get,send){
- if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||req.url!==endpoint)return respond(404)
+ if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage')return respond(404)
+ if(context.deploy?.context!=='production')return respond(403)
+ if(context.deploy.published!==true)return respond(503)
+ if(req.url!==endpoint)return respond(421)
  if(req.method!=='POST')return respond(405)
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return respond(415)
  const packet={}
