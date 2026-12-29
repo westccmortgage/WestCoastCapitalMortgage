@@ -1,3 +1,34 @@
+import postgres from '../../tools/wccm-db-check/node_modules/postgres/src/index.js'
+import {createHash} from 'node:crypto'
+async function auditDB(report){
+ const password=Netlify.env.get('WCCM_PAYPAL_DB_PASSWORD')
+ if(!password)return
+ const ca=await (await fetch('https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt',{redirect:'error',signal:AbortSignal.timeout(4000)})).text()
+ if(createHash('sha256').update(ca).digest('hex')!=='700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7')return
+ const host='aws-1-us-west-1.pooler.supabase.com'
+ const sql=postgres({host,port:6543,database:'postgres',user:'wccm_paypal_runtime.diqukqhbmqcheffhensp',password,
+   max:1,prepare:false,connect_timeout:6,fetch_types:false,onnotice:()=>{},debug:false,
+   ssl:{ca,servername:host,rejectUnauthorized:true}})
+ try{
+  await sql.begin('read only',async tx=>{
+   await tx.unsafe("set local statement_timeout='3000ms'")
+   const [row]=await tx.unsafe(`
+select current_user='wccm_paypal_runtime' as identity_ok,current_database()='postgres' as database_ok,
+ has_schema_privilege(current_user,'wccm_paypal','usage') as usage_ok,
+ (select array_agg(proname::text order by proname) from pg_proc where pronamespace='wccm_paypal'::regnamespace and has_function_privilege(current_user,oid,'execute')) =
+ array['accept_offer','bind_subscription','entitled','request_cancel','settle'] as exact_api,
+ not exists(select from pg_proc where pronamespace='public'::regnamespace and prosecdef and has_function_privilege(current_user,oid,'execute')) as no_legacy,
+ not exists(select from pg_class where relnamespace in ('public'::regnamespace,'wccm_paypal'::regnamespace,'wccm_paypal_inbox'::regnamespace)
+ and relkind in ('r','p','v','m') and has_table_privilege(current_user,oid,'select,insert,update,delete,truncate,references,trigger')) as no_tables,
+ (select not (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication or rolinherit) from pg_roles where rolname=current_user) as limited`)
+   report.db=Object.keys(row).length===7&&Object.values(row).every(v=>v===true)
+   if(report.db){
+     const [test]=await tx.unsafe("select wccm_paypal.entitled('WCCM-SMOKE-NONMEMBER') is false as denied")
+     report.denied=test.denied===true
+   }
+  })
+ }finally{await sql.end({timeout:1})}
+}
 const product='PROD-16W22398270114812'
 const plans=Object.freeze(["P-17C574096U625670JNMZROAA","P-60U34612SG122500WNMZROHY","P-65776338CR235013RNMZROKA","P-1KE006236G038424PNMZROLY","P-6DF192561W737283LNMZROOA","P-34M82587PD990483FNMZROQI"])
 const amounts=Object.freeze([9900,14900,19900,19900,24900,29900])
@@ -19,11 +50,13 @@ function checkPlan(id,p){
  return amounts[index]
 }
 // Temporary read-only audit. No HTTP route. No charge or subscription operations.
-export const config={schedule:'57 3 29 12 *'}
+export const config={schedule:'18 6 29 12 *'}
 export default async function run(req,context){
- if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()>=Date.parse('2026-12-29T05:00Z'))return
+ if(context?.site?.id!=='7719aeab-0c85-4f7c-96a9-d4850227b1e7'||context.site.name!=='westccmortgage'||context.deploy?.context!=='production'||context.deploy.published!==true||Date.now()>=Date.parse('2026-12-29T06:50Z'))return
  const report={oauth:0,app:false,plans:0,valid:0,active:0,webhooks:0,exact:0,stage:'env'}
  try{
+  report.db=false
+  try{await auditDB(report)}catch(e){report.dbError=['28P01','42501','ENETUNREACH','CONNECT_TIMEOUT','ECONNRESET','ENOTFOUND','ERR_TLS_CERT_ALTNAME_INVALID'].includes(e?.code)?e.code:'failed'}
   const id=Netlify.env.get('WCCM_PAYPAL_LIVE_CLIENT_ID'), secret=Netlify.env.get('WCCM_PAYPAL_LIVE_CLIENT_SECRET')
   if(!id||!secret)return
   const base='https://api-m.paypal.com/v1/'
