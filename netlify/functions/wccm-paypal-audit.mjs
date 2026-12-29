@@ -16,14 +16,14 @@ async function auditDB(report){
 select current_user='wccm_paypal_runtime' as identity_ok,current_database()='postgres' as database_ok,
  has_schema_privilege(current_user,'wccm_paypal','usage') as usage_ok,
  (select array_agg(proname::text order by proname) from pg_proc where pronamespace='wccm_paypal'::regnamespace and has_function_privilege(current_user,oid,'execute')) =
- array['accept_offer','bind_subscription','entitled','request_cancel','settle'] as exact_api,
+ array['accept_offer','bind_subscription','entitled','member_state','request_cancel','settle'] as exact_api,
  not exists(select from pg_proc where pronamespace='public'::regnamespace and prosecdef and has_function_privilege(current_user,oid,'execute')) as no_legacy,
  not exists(select from pg_class where relnamespace in ('public'::regnamespace,'wccm_paypal'::regnamespace,'wccm_paypal_inbox'::regnamespace)
  and relkind in ('r','p','v','m') and has_table_privilege(current_user,oid,'select,insert,update,delete,truncate,references,trigger')) as no_tables,
  (select not (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication or rolinherit) from pg_roles where rolname=current_user) as limited`)
    report.db=Object.keys(row).length===7&&Object.values(row).every(v=>v===true)
    if(report.db){
-     const [test]=await tx.unsafe("select wccm_paypal.entitled('WCCM-SMOKE-NONMEMBER') is false as denied")
+     const [test]=await tx.unsafe("select wccm_paypal.entitled('WCCM-SMOKE-NONMEMBER') is false and wccm_paypal.member_state('WCCM-SMOKE-NONMEMBER') is null as denied")
      report.denied=test.denied===true
    }
   })
