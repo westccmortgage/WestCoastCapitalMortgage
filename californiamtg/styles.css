@@ -878,3 +878,6 @@ textarea.field-input{resize:vertical;min-height:84px}
 }
 /* scenario wizard while the lead is being sent */
 .is-sending .builder-nav,.is-sending .ty-actions{opacity:.6;pointer-events:none}
+
+/* The hosting server adds a floating Pegasus bar to every page. Hidden at the owner's request, Dec 29 2026. */
+#peg-net-bar{display:none!important}
