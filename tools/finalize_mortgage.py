@@ -46,7 +46,7 @@ PATTERN = re.compile(r'<form\b[^>]*\bname="partial-lead"[^>]*>.*?</form>', re.S 
 for page in ROOT.rglob('*.html'):
     html = page.read_text(encoding='utf-8')
     original = html
-    html = html.replace("styles.css?v=20261220-state-routing", "styles.css?v=20261220-visible-guides")
+    html = html.replace("styles.css?v=20261220-state-routing", "styles.css?v=20261229-no-pegasus-bar")
     html = PATTERN.sub('',html)
     if page.name == 'texas.html' and 'mortgage-company-complaint-recovery-fund-notice/' not in html:
         html = html.replace('<p><strong>CONSUMERS WISHING', '<p><a href="https://www.sml.texas.gov/download/mortgage-company-complaint-recovery-fund-notice/" style="text-decoration:underline">Texas Department of Savings and Mortgage Lending · Official consumer complaint notice</a></p>\n    <p><strong>CONSUMERS WISHING', 1)
