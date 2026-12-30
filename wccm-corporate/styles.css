@@ -980,3 +980,6 @@ footer.footer .wccm-license-line{color:var(--gray)}
 }
 
 #texas-consumer-notice{scroll-margin-top:110px}
+
+/* The hosting server adds a floating Pegasus bar to every page. Hidden at the owner's request, Dec 29 2026. */
+#peg-net-bar{display:none!important}

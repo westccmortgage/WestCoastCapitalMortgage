@@ -881,3 +881,6 @@ input[type="range"]:focus-visible{ box-shadow:0 0 0 3px rgba(46,127,166,.3); }
   .cookie-bar.cookie-bar--mini p { font-size: .74rem; line-height: 1.4; }
   .cookie-bar.cookie-bar--mini .cookie-actions .btn { padding: 8px 12px; font-size: .82rem; min-height: 36px; }
 }
+
+/* The hosting server adds a floating Pegasus bar to every page. Hidden at the owner's request, Dec 29 2026. */
+#peg-net-bar{display:none!important}

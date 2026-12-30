@@ -813,3 +813,6 @@ input[type="range"]:focus-visible{ box-shadow:0 0 0 3px rgba(46,127,166,.3); }
 #st-county-free { margin-top: 8px; }
 .snap__fha { margin-top: 4px; font-size: 0.82rem; color: var(--ocean); font-weight: 600; }
 .snap__limitval[data-verify="yes"] { color: #b5651d; }
+
+/* The hosting server adds a floating Pegasus bar to every page. Hidden at the owner's request, Dec 29 2026. */
+#peg-net-bar{display:none!important}
