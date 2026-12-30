@@ -80,7 +80,7 @@ begin
  select * into strict o from wccm_paypal.offer where ref=p_ref and subject=p_subject for update;
  if p_confirm is not true or p_text is distinct from o.wording or p_terms is distinct from o.terms or clock_timestamp()>=o.expires
  or wccm_paypal.eligible(o) is not true then raise exception 'not eligible'; end if;
- ix:=cardinality(o.states)+case when o.ordinal<=100 and not o.founding_ended then 0 else 3 end;
+ ix:=cardinality(o.states)+case when o.ordinal<=50 and not o.founding_ended then 0 else 3 end;
  plan_id:=(array['P-17C574096U625670JNMZROAA','P-60U34612SG122500WNMZROHY','P-65776338CR235013RNMZROKA','P-1KE006236G038424PNMZROLY','P-6DF192561W737283LNMZROOA','P-34M82587PD990483FNMZROQI'])[ix];
  price:=(array[9900,14900,19900,19900,24900,29900])[ix];
  if position('USD $'||(price/100)::text||' at PayPal confirmation' in p_text)=0 or position('I accept '||o.terms||' for '||array_to_string(o.states,', ')||'.' in p_text)<>1 then raise exception 'bad offer';end if;

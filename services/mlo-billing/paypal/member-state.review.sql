@@ -55,7 +55,7 @@ begin
  o.ordinal:=rank_no;
  o.founding_ended:=exists(select from wccm_paypal.intent i join wccm_paypal.receipt r on r.subscription=i.subscription
   where i.subject=p_subject and i.closed and r.sale is not null);
- founding:=rank_no<=100 and not o.founding_ended;
+ founding:=rank_no<=50 and not o.founding_ended;
  o.wording:='I accept '||o.terms||' for '||array_to_string(o.states,', ')||'. After NMLS verification and manual approval, I authorize West Coast Capital Mortgage Inc. to charge USD $'||
  ((case when founding then 99 else 199 end)+50*(cardinality(o.states)-1))::text||
  ' at PayPal confirmation and monthly thereafter until canceled. Estimated next charge: '||to_char(o.issued+interval '1 month','YYYY-MM-DD"T"HH24:MI:SS".000Z"')||

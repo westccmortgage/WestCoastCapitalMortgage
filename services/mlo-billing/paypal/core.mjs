@@ -27,7 +27,7 @@ export function quote(o){
  need(o?.eligible===true&&o.terms===terms&&Number.isSafeInteger(o.ordinal)&&o.ordinal>0&&typeof o.ended==='boolean')
  const s=o.states
  need(Array.isArray(s)&&s.length>0&&s.length<=3&&s.every((v,i)=>['CA','FL','TX'].includes(v)&&(!i||s[i-1]<v)))
- const n=(o.ordinal<=100&&!o.ended?0:3)+s.length-1
+ const n=(o.ordinal<=50&&!o.ended?0:3)+s.length-1
  const cents=amounts[n]
  const renewal=Date.parse(/Estimated next charge: (\S+Z)\./.exec(o.wording)?.[1])/1000
  need(renewal>Date.now()/1000&&renewal<Date.now()/1000+32*86400)

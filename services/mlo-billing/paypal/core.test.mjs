@@ -4,10 +4,10 @@ import {wording} from './policy.mjs'
 const states=['CA','FL','TX'],ref='12345678-1234-4321-8432-123456789012',sub='I-TEST001'
 const now=Date.now(), next=Math.floor(now/1000)+30*86400
 const plans=new Set()
-for(const ordinal of [100,101])for(let count=1;count<=3;count++){
- const cents=(ordinal===100?9900:19900)+(count-1)*5000
+for(const ordinal of [50,51])for(let count=1;count<=3;count++){
+ const cents=(ordinal===50?9900:19900)+(count-1)*5000
  const o={eligible:true,terms,ordinal,ended:false,states:states.slice(0,count),ref,open:false}
- o.wording=wording(o.states,cents,next,ordinal===100)
+ o.wording=wording(o.states,cents,next,ordinal===50)
  const q=quote(o)
  assert.equal(q.cents,cents);assert.equal(q.wording,o.wording);plans.add(q.plan)
  assert.equal(quote({...o,ended:true}).cents,19900+5000*(count-1))
@@ -36,4 +36,4 @@ for(const ordinal of [100,101])for(let count=1;count<=3;count++){
  await cancel({...o,subscription:sub,plan:q.plan},{ref,cancel:true},db,api);assert.equal(posts,2)
 }
 assert.equal(plans.size,6)
-console.log('PASS 6 unique plans, 100/101, rejoin, eligibility, consent, disabled plan, redirect, duplicate, sale, amount, cancellation')
+console.log('PASS 6 unique plans, 50/51, rejoin, eligibility, consent, disabled plan, redirect, duplicate, sale, amount, cancellation')

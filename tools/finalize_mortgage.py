@@ -76,7 +76,7 @@ WORDS = {
     "Choose a state to explore buying a home, refinancing or using your equity.": ["Elija un estado para explorar la compra, la refinanciación o el uso del capital de su vivienda.", "Выберите штат, чтобы обсудить покупку, рефинансирование или кредит под залог жилья.", "请选择所在州，了解购房、再融资或房屋净值贷款。"],
     "Investment project in any of the 50 states?": ["¿Tiene un proyecto de inversión en uno de los 50 estados?", "Инвестиционный проект в любом из 50 штатов?", "在美国任一州有投资项目？"],
     "Loan officers: we are recruiting in CA, FL and TX.": ["Originadores de préstamos: buscamos en CA, FL y TX.", "MLO: набираем в CA, FL и TX.", "招募贷款专员：加州、佛州和德州。"],
-    "$99/month for the first 100 approved members. No percentage split.": ["$99 al mes para los primeros 100 miembros aprobados. Sin reparto porcentual.", "$99 в месяц для первых 100 одобренных участников. Без процента со сделки.", "前100名获批会员每月$99，不按比例抽成。"],
+    "$99/month for the first 50 approved members. No percentage split.": ["$99 al mes para los primeros 50 miembros aprobados. Sin reparto porcentual.", "$99 в месяц для первых 50 одобренных участников. Без процента со сделки.", "前50名获批会员每月$99，不按比例抽成。"],
     "See what you get →": ["Vea qué incluye →", "Что вы получаете →", "查看会员内容 →"],
     "Explore financing →": ["Ver financiación →", "Посмотреть варианты →", "查看融资方案 →"],
     "Property state": ["Estado de la propiedad", "Штат объекта", "房产所在州"],

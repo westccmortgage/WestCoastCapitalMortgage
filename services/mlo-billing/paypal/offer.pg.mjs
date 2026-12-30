@@ -42,11 +42,11 @@ await q("-- REVIEW ONLY. Do not run before owner approval.\nbegin;\nset local lo
  await assert.rejects(issue(),/qualification required/)
  assert.equal((await q("select count(*)::int n from wccm_paypal.approval_order")).n,0)
  await q("update public.wccm_mlo_qualification set individual_eligible=true")
- await q(`insert into public.wccm_mlo_members(subject) select 'seed'||i from generate_series(1,99)i;
- insert into wccm_paypal.approval_order(subject,nmls,ordinal,initial_approval) select 'seed'||i, i::text,i,'test' from generate_series(1,99)i;`)
+ await q(`insert into public.wccm_mlo_members(subject) select 'seed'||i from generate_series(1,49)i;
+ insert into wccm_paypal.approval_order(subject,nmls,ordinal,initial_approval) select 'seed'||i, i::text,i,'test' from generate_series(1,49)i;`)
  const [{id:ref},{id:other}]=await Promise.all([issue(),issue()])
  assert.equal(ref,other)
- assert.equal((await q('select ordinal from wccm_paypal.offer')).ordinal,100)
+ assert.equal((await q('select ordinal from wccm_paypal.offer')).ordinal,50)
  await q(`insert into public.wccm_mlo_members(subject) values('01234567-1234-4321-8321-123456789013');
  insert into auth.users values('01234567-1234-4321-8321-123456789013','second@example.invalid',now());
  insert into public.wccm_mlo_applications values(gen_random_uuid(),'99999998','{CA}',false,'second@example.invalid');
@@ -54,9 +54,9 @@ await q("-- REVIEW ONLY. Do not run before owner approval.\nbegin;\nset local lo
  insert into public.wccm_mlo_approved_states select '01234567-1234-4321-8321-123456789013',state,mlo_ref,entity_ref,reviewed_at,valid_until from public.wccm_mlo_approved_states;
  insert into public.wccm_mlo_qualification select id,'01234567-1234-4321-8321-123456789013','CA','fixture','staff',now(),now()+interval '120 days',true,true,true,true,true,'WCCM-MLO-2026-12-28-v1','reg','official' from public.wccm_mlo_applications where nmls_id='99999998';`)
  const second=await q("select wccm_paypal.issue_reviewed('01234567-1234-4321-8321-123456789013',id,'fixture','contract','clearance','HOOK0000000000000') as id from public.wccm_mlo_applications where nmls_id='99999998'")
- assert.match((await q('select wording from wccm_paypal.offer where ordinal=101 and ref=$1',[second.id])).wording,/USD \$199 at/)
- console.log('PASS #100/$99 and #101/$199')
- const text=(await q("select wording from wccm_paypal.offer where ordinal=100")).wording
+ assert.match((await q('select wording from wccm_paypal.offer where ordinal=51 and ref=$1',[second.id])).wording,/USD \$199 at/)
+ console.log('PASS #50/$99 and #51/$199')
+ const text=(await q("select wording from wccm_paypal.offer where ordinal=50")).wording
  const renewal=Date.parse(/Estimated next charge: (\S+Z)/.exec(text)[1])/1000
  assert.equal(text,wording(['CA'],9900,renewal,true))
  assert.equal((await q("select count(*)::int n from wccm_paypal.intent")).n,0)
